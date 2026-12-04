@@ -1,42 +1,17 @@
-{% load static %}
-<!doctype html>
-<html lang="ru">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0f0f0f">
-  <title>Сегодня · Pylemos</title>
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="{% static 'detections/css/today.css' %}">
-</head>
-<body>
-  <header class="site-header">
-    <div class="shell header-layout">
-      <span class="brand">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="13" r="7.5"/>
-          <path d="M12 5.5c0-2 2-3.5 4-3.5 0 2-1.6 3.5-4 3.5Zm0 4v7m-3.5-3.5h7"/>
-        </svg>
-        Pylemos
-      </span>
-      <nav aria-label="Основная навигация">
-        <ul class="navigation">
-          <li><a href="{% url 'detections:today' %}{% if request.GET.preview == 'empty' %}?preview=empty{% endif %}"
-                 aria-current="page">Сегодня</a></li>
-          <li><span aria-disabled="true">Добавить</span></li>
-          <li><span aria-disabled="true">Дневник</span></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
+{% extends "detections/base.html" %}
+{% load i18n static %}
 
-  <main class="shell">
+{% block title %}Сегодня{% endblock %}
+
+{% block content %}
     <div class="page-heading">
       <h1>Сегодня</h1>
-      <time datetime="{{ preview_date }}">Среда, 2 декабря</time>
+      <time datetime="{{ current_day|date:'Y-m-d' }}">
+        {% language "ru" %}{{ current_day|date:"l, j E"|capfirst }}{% endlanguage %}
+      </time>
     </div>
 
+    {% if demo %}<p class="demo-label">Демонстрационная неделя</p>{% endif %}
     <section class="week-goal" aria-labelledby="goal-title">
       <div class="goal-intro">
         <h2 id="goal-title">Твоя неделя с фруктами</h2>
@@ -51,6 +26,7 @@
                 {% if day.today %}aria-current="date"{% endif %}>
               <span class="day-mark" aria-hidden="true"></span>
               <span class="day-label">{{ day.label }}</span>
+              {% if day.today %}<span class="current-day-label">Сегодня</span>{% endif %}
               <span class="sr-only">
                 {% if day.completed %}День засчитан{% else %}День не засчитан{% endif %}
               </span>
@@ -58,10 +34,9 @@
           {% endfor %}
         </ul>
       </div>
-      <details class="add-snack">
-        <summary><span class="add-icon" aria-hidden="true">+</span> Добавить перекус</summary>
-        <p>Загрузка фото появится на следующем этапе</p>
-      </details>
+      <a class="button button-primary add-snack" href="{% url 'detections:analyze' %}{{ preview_suffix }}">
+        <img class="add-icon" src="{% static 'detections/images/spark.svg' %}" width="22" height="22" alt="" aria-hidden="true"> Добавить перекус 
+      </a>
     </section>
 
     <section class="collection" aria-labelledby="collection-title">
@@ -88,21 +63,7 @@
       {% if today_snacks %}
         <ul class="snack-list">
           {% for snack in today_snacks %}
-            <li class="snack-card">
-              <img class="snack-photo" src="{% static snack.photo %}" alt="">
-              <div class="snack-info">
-                <time datetime="{{ preview_date }}T{{ snack.time }}">{{ snack.time }}</time>
-                <p class="snack-title">{{ snack.title }}</p>
-                <ul class="snack-fruits" aria-label="Состав перекуса">
-                  {% for fruit in snack.fruits %}
-                    <li>
-                      <img src="{% static fruit.icon %}" width="32" height="32"
-                           alt="{{ fruit.name }}">
-                    </li>
-                  {% endfor %}
-                </ul>
-              </div>
-            </li>
+            {% include "detections/snack_card.html" %}
           {% endfor %}
         </ul>
       {% else %}
@@ -112,6 +73,4 @@
         </div>
       {% endif %}
     </section>
-  </main>
-</body>
-</html>
+{% endblock %}

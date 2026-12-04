@@ -36,6 +36,9 @@ test = [
     "parameterized>=0.9.0",
 ]
 dev = ["django-debug-toolbar>=7.0.0"]
+ml = [
+    "ultralytics>=8.4.227",
+]
 
 [tool.uv]
 default-groups = ["prod", "dev"]

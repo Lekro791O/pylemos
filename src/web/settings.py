@@ -3,6 +3,7 @@ __all__ = ()
 from pathlib import Path
 
 from django.http import HttpRequest
+from django.urls import Resolver404, resolve
 from django.utils.translation import gettext_lazy as _
 from environs import Env
 
@@ -58,7 +59,11 @@ def show_debug_toolbar(request: HttpRequest) -> bool:
     """Отключить панель отладки на странице визуального ревью."""
     from debug_toolbar.middleware import show_toolbar
 
-    return request.path_info != "/" and show_toolbar(request)
+    try:
+        match = resolve(request.path_info)
+    except Resolver404:
+        return show_toolbar(request)
+    return match.namespace != "detections" and show_toolbar(request)
 
 
 if DEBUG:
@@ -126,8 +131,12 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
+LOGIN_URL = "detections:login"
+LOGIN_REDIRECT_URL = "detections:history"
+LOGOUT_REDIRECT_URL = "detections:today"
+
 USE_I18N = True
-LANGUAGE_CODE = "en-us"
+LANGUAGE_CODE = "ru"
 
 LOCALE_PATHS = [
     (BASE_DIR / "locale"),

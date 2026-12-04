@@ -1,0 +1,48 @@
+{% extends "detections/base.html" %}
+{% load i18n static %}
+
+{% block title %}{% if confirm_delete %}Удалить перекус{% else %}{{ snack.title }}{% if demo %} · Пример перекуса{% endif %}{% endif %}{% endblock %}
+
+{% block content %}
+  {% if confirm_delete %}
+    <div class="page-heading"><h1>Удалить перекус?</h1></div>
+    <form method="post" class="account-form">
+      {% csrf_token %}
+      <p>Запись «{{ snack.title }}» и её фото будут удалены из дневника.</p>
+      <div class="period-switch confirm-actions">
+        <a class="button" href="{% url 'detections:snack_detail' snack.id %}">Отмена</a>
+        <button class="button button-danger" type="submit">Удалить перекус</button>
+      </div>
+    </form>
+  {% else %}
+  <div class="page-heading">
+    <h1>{{ snack.title }}</h1>
+    <time datetime="{{ snack.day|date:'Y-m-d' }}T{{ snack.time|time:'H:i' }}">
+      {% language "ru" %}{{ snack.day|date:"j E Y" }}{% endlanguage %}, {{ snack.time|time:"H:i" }}
+    </time>
+  </div>
+  {% if snack.photo %}
+  <article class="detail-card">
+    <figure>
+      <img class="detail-photo" src="{% if demo %}{% static snack.photo %}{% else %}{% url 'detections:snack_photo' snack.id %}{% endif %}" alt="Фото перекуса">
+      {% if demo %}<figcaption class="snack-example">Демонстрационное фото</figcaption>{% endif %}
+    </figure>
+    <div>
+      <h2>{% if demo %}Пример состава{% else %}Состав указан вручную{% endif %}</h2>
+      <ul class="detail-fruits">
+        {% for fruit in snack.fruit_icons %}
+          <li><img src="{% static fruit.icon %}" width="32" height="32" alt=""> {{ fruit.name }}</li>
+        {% endfor %}
+      </ul>
+      {% if snack.mass_grams %}<p class="detail-mass">Указанная масса {{ snack.mass_grams }} г</p>{% endif %}
+    </div>
+  </article>
+  {% endif %}
+  <div class="period-switch page-action">
+    <a class="button" href="{% url 'detections:history' %}{% if request.GET.period == 'today' %}?period=today{% endif %}">Вернуться в дневник</a>
+    {% if not demo %}
+      <a class="button button-danger" href="{% url 'detections:snack_delete' snack.id %}">Удалить перекус</a>
+    {% endif %}
+  </div>
+  {% endif %}
+{% endblock %}

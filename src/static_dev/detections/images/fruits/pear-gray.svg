@@ -1,26 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"
-     shape-rendering="crispEdges">
-  <rect x="7" y="1" width="1" height="2" fill="#222222"/>
-  <rect x="8" y="0" width="1" height="1" fill="#222222"/>
-  <rect x="9" y="1" width="2" height="1" fill="#444444"/>
-  <rect x="10" y="2" width="1" height="1" fill="#444444"/>
-  <rect x="6" y="3" width="3" height="1" fill="#111111"/>
-  <rect x="5" y="4" width="1" height="3" fill="#111111"/>
-  <rect x="9" y="4" width="1" height="3" fill="#111111"/>
-  <rect x="4" y="7" width="1" height="1" fill="#111111"/>
-  <rect x="10" y="7" width="1" height="1" fill="#111111"/>
-  <rect x="3" y="8" width="1" height="5" fill="#111111"/>
-  <rect x="11" y="8" width="1" height="5" fill="#111111"/>
-  <rect x="4" y="13" width="1" height="1" fill="#111111"/>
-  <rect x="10" y="13" width="1" height="1" fill="#111111"/>
-  <rect x="5" y="14" width="5" height="1" fill="#111111"/>
-  <rect x="6" y="4" width="3" height="3" fill="#888888"/>
-  <rect x="5" y="7" width="5" height="1" fill="#888888"/>
-  <rect x="4" y="8" width="7" height="5" fill="#888888"/>
-  <rect x="5" y="13" width="5" height="1" fill="#888888"/>
-  <rect x="6" y="5" width="1" height="2" fill="#cccccc"/>
-  <rect x="5" y="8" width="2" height="2" fill="#cccccc"/>
-  <rect x="8" y="6" width="1" height="1" fill="#555555"/>
-  <rect x="8" y="10" width="2" height="2" fill="#555555"/>
-  <rect x="7" y="12" width="3" height="1" fill="#555555"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" shape-rendering="crispEdges">
+<title>Pixel pear</title>
+<path fill="#080808" d="M244 112V80h12V48h16V32h32v24h-16v24h-16v32z"/><path fill="#777777" d="M256 104V80h16V56h16v16h-16v32z"/>
+<path fill="#080808" d="M268 88V64h16V48h24V32h72v16h16v24h-16v16h-32v16h-80z"/><path fill="#858585" d="M284 72h16V56h24V48h56v16h-32v16h-64z"/><path fill="#b8b8b8" d="M324 48h48v8h-24v8h-32V56h8z"/>
+<path fill="#080808" d="M224 96h64v16h24v24h16v48h16v32h16v24h24v24h16v24h16v32h16v64h-16v32h-16v24h-24v24h-40v16H176v-16h-40v-24h-24v-24H96v-32H80v-64h16v-32h16v-24h16v-24h24v-24h16v-32h16v-48h16v-24h24z"/>
+<path fill="#777777" d="M224 112h64v16h24v24h8v48h16v32h16v24h24v24h16v24h16v32h8v48h-8v32h-16v24h-24v16h-32v8H176v-8h-32v-16h-24v-24h-16v-32h-8v-48h8v-32h16v-24h16v-24h24v-24h16v-32h16v-48h8v-24h24z"/>
+<path fill="#999999" d="M224 112h56v16h24v24h8v48h16v32h16v24h24v24h16v24h16v32h8v32h-16v32h-16v24h-32v16h-48v8h-96v-8h-32v-16h-24v-24h-16v-32h-8v-32h8v-32h16v-24h16v-24h24v-24h16v-32h16v-48h8v-24h24z"/>
+<path fill="#c9c9c9" d="M224 128h40v16h24v32h8v48h16v32h16v24h24v24h16v32h8v32h-16v32h-24v16h-40v8h-96v-8h-32v-16h-16v-24h-16v-48h8v-32h16v-24h24v-24h16v-32h16v-48h8v-24h8z"/>
+<path fill="#dddddd" d="M224 144h32v16h16v32h8v48h16v32h16v16h-24v16h-32v24h-24v32h-16v40h-40v-16h-16v-24h-8v-32h8v-24h16v-24h24v-24h16v-32h8z"/>
+<path fill="#fafafa" d="M224 152h24v24h-8v32h-16v24h-16v-32h8v-32h8zM184 248h16v24h-16zM160 280h16v24h-16z"/>
+<path fill="none" stroke="#080808" stroke-width="8" stroke-linejoin="miter" d="M224 96h64v16h24v24h16v48h16v32h16v24h24v24h16v24h16v32h16v64h-16v32h-16v24h-24v24h-40v16H176v-16h-40v-24h-24v-24H96v-32H80v-64h16v-32h16v-24h16v-24h24v-24h16v-32h16v-48h16v-24h24z"/>
 </svg>
+

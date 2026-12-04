@@ -1,0 +1,24 @@
+{% load static %}
+<li>
+  <a class="snack-card{% if not snack.photo %} personal-card{% endif %}" href="{% if demo %}{% url 'detections:demo_snack_detail' snack.id %}{% else %}{% url 'detections:snack_detail' snack.id %}{% endif %}{% if period == 'today' %}?period=today{% endif %}"
+     aria-label="{{ snack.title }}, {{ snack.day|date:'d.m.Y' }}, {{ snack.time|time:'H:i' }}{% if demo %}. Пример перекуса{% endif %}">
+    {% if snack.photo %}
+      <img class="snack-photo" src="{% if demo %}{% static snack.photo %}{% else %}{% url 'detections:snack_photo' snack.id %}{% endif %}" alt="" loading="lazy">
+    {% endif %}
+    <div class="snack-info">
+      <time datetime="{{ snack.day|date:'Y-m-d' }}T{{ snack.time|time:'H:i' }}">{{ snack.time|time:"H:i" }}</time>
+      <p class="snack-title">{{ snack.title }}</p>
+      {% if demo %}<p class="snack-example">Пример фото и состава</p>{% endif %}
+      {% with fruits=snack.fruit_icons %}
+        {% if fruits %}
+          {% if not demo %}<p class="snack-example">Состав указан вручную</p>{% endif %}
+          <ul class="snack-fruits" aria-label="Состав перекуса">
+            {% for fruit in fruits %}
+              <li><img src="{% static fruit.icon %}" width="32" height="32" alt="{{ fruit.name }}"></li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      {% endwith %}
+    </div>
+  </a>
+</li>

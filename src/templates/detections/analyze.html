@@ -1,0 +1,56 @@
+{% extends "detections/base.html" %}
+{% load static %}
+
+{% block title %}Добавить перекус{% endblock %}
+
+{% block content %}
+  <div class="page-heading"><h1>Добавить перекус</h1></div>
+  {% url 'detections:analyze' as analyze_url %}
+  <p class="upload-status recognition-status">{{ status }}.</p>
+  {% if not user.is_authenticated %}
+    <p class="demo-label">
+      Чтобы сохранить перекус, <a href="{% url 'detections:login' %}?next={{ analyze_url|urlencode }}">войдите</a>
+      или <a href="{% url 'detections:register' %}">зарегистрируйтесь</a>.
+    </p>
+  {% endif %}
+  <form method="post" enctype="multipart/form-data" class="upload-panel" data-upload>
+    {% csrf_token %}
+    <div class="upload-zone">
+      <img class="upload-spark" src="{% static 'detections/images/spark.svg' %}" width="64" height="64" alt="" aria-hidden="true">
+      <p id="upload-help">Перетащите фото сюда или выберите файл.</p>
+      <p class="upload-hint" id="upload-limit">JPEG или PNG, до 10 МБ и 25 Мп</p>
+      <input type="file" id="snack-file" name="photo" required
+             accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+             aria-describedby="upload-help upload-limit upload-error"
+             {% if photo_errors %}aria-invalid="true"{% endif %}>
+      <label class="button button-primary" for="snack-file" hidden>Выбрать фото</label>
+      {% if not user.is_authenticated %}
+        <button type="submit" class="button button-primary" data-check-photo>Проверить фото</button>
+      {% endif %}
+    </div>
+    <p class="upload-error" id="upload-error" role="alert">{% for error in photo_errors %}{{ error }} {% endfor %}</p>
+    <figure class="upload-preview" hidden>
+      <img alt="Предпросмотр выбранного фото">
+      <figcaption></figcaption>
+    </figure>
+    <div class="upload-status" role="status"></div>
+    {% if user.is_authenticated %}
+      <div class="account-form snack-form">
+        <fieldset class="fruit-choices">
+          <legend>Состав перекуса</legend>
+          <p class="field-help">Укажите состав вручную.</p>
+          {{ form.fruits.errors }}
+          {{ form.fruits }}
+        </fieldset>
+        <div class="account-field">
+          {{ form.mass_grams.label_tag }}
+          {{ form.mass_grams }}
+          {{ form.mass_grams.errors }}
+        </div>
+        <button type="submit" name="intent" value="save" class="button button-primary">Сохранить перекус</button>
+      </div>
+    {% endif %}
+  </form>
+  <a class="button page-action" href="{% url 'detections:today' %}{{ preview_suffix }}">Вернуться на главную</a>
+  <script src="{% static 'detections/js/analyze.js' %}" defer></script>
+{% endblock %}
