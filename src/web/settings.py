@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     "tinymce",
     "sorl.thumbnail",
     # apps
+    "core",
     "detections.apps.DetectionsConfig",
     #
     "rest_framework",

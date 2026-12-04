@@ -1,6 +1,7 @@
-"""Серверная проверка фото и ручного состава перекуса."""
+"""Серверная проверка фото и разрешённых данных перекуса."""
 
 from decimal import Decimal
+from typing import Any
 from uuid import uuid4
 
 from django import forms
@@ -9,8 +10,13 @@ from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import UploadedFile
 from PIL import Image, UnidentifiedImageError
 
+from core.models import NutritionMode
+from pylemos.models import AnalysisResult
+
+from .analysis import estimate_masses, model_nutrition_data, recognized_fruits
 from .fruits import FRUITS
-from .models import DiaryEntry
+from .models import CompositionSource, DiaryEntry
+from .nutrition import MAX_MASS, MIN_MASS, SOURCE_NAME
 
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
 MAX_PHOTO_PIXELS = 25_000_000
@@ -56,33 +62,65 @@ class PhotoForm(forms.Form):
 
 
 class SnackForm(PhotoForm):
-    fruits = forms.MultipleChoiceField(
-        choices=FRUITS.items(),
-        widget=forms.CheckboxSelectMultiple,
-        label="Фрукты",
-        error_messages={
-            "required": "Выберите хотя бы один фрукт.",
-            "invalid_choice": "Выберите фрукты из списка.",
-        },
-    )
     mass_grams = forms.DecimalField(
-        label="Общая масса, г (необязательно)",
+        label="Общая масса съедобной части, г (необязательно)",
         required=False,
-        min_value=Decimal("0.1"),
-        max_digits=7,
+        min_value=MIN_MASS,
+        max_value=MAX_MASS,
+        max_digits=5,
         decimal_places=1,
         widget=forms.NumberInput(attrs={"inputmode": "decimal"}),
+        error_messages={
+            "invalid": "Введите массу числом в граммах.",
+            "min_value": "Масса должна быть не меньше 0,1 г.",
+            "max_value": "Масса должна быть не больше 5000 г.",
+            "max_digits": "Введите массу с точностью до 0,1 г.",
+            "max_decimal_places": "Введите массу с точностью до 0,1 г.",
+        },
     )
 
-    def save(self, owner: AbstractBaseUser) -> DiaryEntry:
+    def __init__(
+        self, *args: Any, manual_mass: bool = True, **kwargs: Any
+    ) -> None:
+        super().__init__(*args, **kwargs)
+        self.manual_mass = manual_mass
+        if not manual_mass:
+            self.fields.pop("mass_grams")
+
+    def save(
+        self,
+        owner: AbstractBaseUser,
+        result: AnalysisResult,
+        *,
+        nutrition_mode: str,
+    ) -> DiaryEntry:
         """Сохранить проверенные данные и убрать фото при сбое записи."""
-        selected = self.cleaned_data["fruits"]
-        fruits = [fruit for fruit in FRUITS if fruit in selected]
+        fruits = recognized_fruits(result)
+        masses, partial_fruits = (
+            ({}, []) if self.manual_mass else estimate_masses(result, fruits)
+        )
+        overall = self.cleaned_data.get("mass_grams")
+        if masses and len(masses) == len(fruits) and not partial_fruits:
+            overall = sum(masses.values(), Decimal(0))
         snack = DiaryEntry(
             owner=owner,
-            title=", ".join(FRUITS[fruit] for fruit in fruits),
+            title=", ".join(FRUITS[fruit] for fruit in fruits) or "Перекус",
             fruits=fruits,
-            mass_grams=self.cleaned_data["mass_grams"],
+            composition_source=(
+                CompositionSource.MODEL
+                if result.status == "ok"
+                else CompositionSource.UNAVAILABLE
+            ),
+            mass_grams=overall,
+            fruit_masses={fruit: str(mass) for fruit, mass in masses.items()},
+            partially_weighed_fruits=partial_fruits,
+            nutrition_mode=nutrition_mode,
+            nutrition_reference_source=(
+                SOURCE_NAME
+                if nutrition_mode == NutritionMode.REFERENCE
+                else ""
+            ),
+            model_nutrition=model_nutrition_data(result),
         )
         snack.photo.save(
             f"{uuid4().hex}{self.photo_extension}",

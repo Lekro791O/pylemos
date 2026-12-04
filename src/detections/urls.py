@@ -10,6 +10,13 @@ urlpatterns: list[URLPattern] = [
     path("", views.today, name="today"),
     path("analyze/", views.analyze, name="analyze"),
     path("history/", views.history, name="history"),
+    path("history/export/", views.diary_export, name="diary_export"),
+    path(
+        "history/export/csv/",
+        views.diary_export,
+        {"export_format": "csv"},
+        name="diary_export_csv",
+    ),
     path(
         "history/demo/<int:snack_id>/",
         views.demo_snack_detail,
@@ -26,6 +33,17 @@ urlpatterns: list[URLPattern] = [
     ),
     path("accounts/logout/", LogoutView.as_view(), name="logout"),
     path("history/<int:snack_id>/", views.snack_detail, name="snack_detail"),
+    path(
+        "history/<int:snack_id>/export/",
+        views.snack_export,
+        name="snack_export",
+    ),
+    path(
+        "history/<int:snack_id>/export/csv/",
+        views.snack_export,
+        {"export_format": "csv"},
+        name="snack_export_csv",
+    ),
     path(
         "history/<int:snack_id>/photo/", views.snack_photo, name="snack_photo"
     ),

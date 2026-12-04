@@ -21,26 +21,28 @@
       {% language "ru" %}{{ snack.day|date:"j E Y" }}{% endlanguage %}, {{ snack.time|time:"H:i" }}
     </time>
   </div>
-  {% if snack.photo %}
-  <article class="detail-card">
+  <article class="detail-card{% if not snack.photo %} detail-without-photo{% endif %}">
+    {% if snack.photo %}
     <figure>
       <img class="detail-photo" src="{% if demo %}{% static snack.photo %}{% else %}{% url 'detections:snack_photo' snack.id %}{% endif %}" alt="Фото перекуса">
       {% if demo %}<figcaption class="snack-example">Демонстрационное фото</figcaption>{% endif %}
     </figure>
+    {% endif %}
     <div>
-      <h2>{% if demo %}Пример состава{% else %}Состав указан вручную{% endif %}</h2>
+      <h2>{% if demo %}Пример состава{% else %}{{ snack.composition_label }}{% endif %}</h2>
       <ul class="detail-fruits">
         {% for fruit in snack.fruit_icons %}
           <li><img src="{% static fruit.icon %}" width="32" height="32" alt=""> {{ fruit.name }}</li>
         {% endfor %}
       </ul>
-      {% if snack.mass_grams %}<p class="detail-mass">Указанная масса {{ snack.mass_grams }} г</p>{% endif %}
+      {% if not demo %}{% include "detections/nutrition_summary.html" %}{% endif %}
     </div>
   </article>
-  {% endif %}
   <div class="period-switch page-action">
     <a class="button" href="{% url 'detections:history' %}{% if request.GET.period == 'today' %}?period=today{% endif %}">Вернуться в дневник</a>
     {% if not demo %}
+      <a class="button" href="{% url 'detections:snack_export' snack.pk %}">Скачать JSON</a>
+      <a class="button" href="{% url 'detections:snack_export_csv' snack.pk %}">Скачать CSV</a>
       <a class="button button-danger" href="{% url 'detections:snack_delete' snack.id %}">Удалить перекус</a>
     {% endif %}
   </div>

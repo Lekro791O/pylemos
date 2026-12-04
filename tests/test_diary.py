@@ -15,6 +15,7 @@ from PIL import Image
 
 from detections.forms import MAX_PHOTO_BYTES
 from detections.models import DiaryEntry
+from pylemos.models import AnalysisResult, Detection
 
 
 def image_bytes(format_name: str) -> bytes:
@@ -100,17 +101,20 @@ class DiaryTests(TestCase):
         self.assertContains(self.client.get(history), "перекусов пока нет")
 
         for fruit, mass in (("apple", "153.5"), ("banana", ""), ("pear", "")):
-            response = self.client.post(
-                analyze,
-                {
-                    "intent": "save",
-                    "fruits": [fruit, fruit],
-                    "mass_grams": mass,
-                    "photo": SimpleUploadedFile(
-                        "photo.jpg", image_bytes("PNG")
-                    ),
-                },
+            result = AnalysisResult(
+                "ok", (Detection(fruit, 0.9, (0, 0, 2, 2)),)
             )
+            with patch("pylemos.models.analyze_image", return_value=result):
+                response = self.client.post(
+                    analyze,
+                    {
+                        "intent": "save",
+                        "mass_grams": mass,
+                        "photo": SimpleUploadedFile(
+                            "photo.jpg", image_bytes("PNG")
+                        ),
+                    },
+                )
             entry = DiaryEntry.objects.for_owner(owner).first()
             assert entry is not None
             self.assertRedirects(
@@ -137,7 +141,7 @@ class DiaryTests(TestCase):
         ):
             response = self.client.get(history)
             self.assertContains(response, 'class="snacks"', count=2)
-            self.assertContains(response, "Состав указан вручную", count=3)
+            self.assertContains(response, "Состав определён моделью", count=3)
             self.assertContains(
                 self.client.get(f"{history}?period=today"), photo
             )
@@ -166,14 +170,19 @@ class DiaryTests(TestCase):
 
         self.client.force_login(reader)
         self.assertContains(self.client.get(history), "перекусов пока нет")
-        response = self.client.post(
-            analyze,
-            {
-                "intent": "save",
-                "fruits": ["orange"],
-                "photo": SimpleUploadedFile("photo.jpg", image_bytes("JPEG")),
-            },
+        result = AnalysisResult(
+            "ok", (Detection("orange", 0.9, (0, 0, 2, 2)),)
         )
+        with patch("pylemos.models.analyze_image", return_value=result):
+            response = self.client.post(
+                analyze,
+                {
+                    "intent": "save",
+                    "photo": SimpleUploadedFile(
+                        "photo.jpg", image_bytes("JPEG")
+                    ),
+                },
+            )
         self.assertEqual(response.status_code, 302)
         reader_detail = response.headers["Location"]
         self.assertContains(self.client.get(history), "Апельсин")
@@ -255,9 +264,58 @@ class DiaryTests(TestCase):
                         analyze, submission(name, data, "apple")
                     )
                     self.assertEqual(response.status_code, 400)
-        response = self.client.post(
-            analyze, submission("photo.png", png, "invalid")
-        )
-        self.assertEqual(response.status_code, 400)
         self.assertFalse(DiaryEntry.objects.exists())
         self.assertFalse(list(self.media.rglob("*")))
+
+    def test_unavailable_model_keeps_new_photo_without_composition(
+        self,
+    ) -> None:
+        owner = get_user_model().objects.create_user(username="owner")
+        self.client.force_login(owner)
+        analyze = reverse("detections:analyze")
+        self.assertNotContains(self.client.get(analyze), 'name="fruits"')
+        for image_format in ("JPEG", "PNG"):
+            with self.subTest(image_format=image_format):
+                data = image_bytes(image_format)
+                preview = self.client.post(
+                    analyze,
+                    {
+                        "photo": SimpleUploadedFile("photo", data),
+                        "fruits": ["apple"],
+                    },
+                    HTTP_ACCEPT="application/json",
+                )
+                self.assertEqual(
+                    preview.json()["status"], "Распознавание пока недоступно"
+                )
+                self.assertNotContains(preview, "apple")
+                response = self.client.post(
+                    analyze,
+                    {
+                        "intent": "save",
+                        "photo": SimpleUploadedFile("photo", data),
+                        "mass_grams": "135",
+                        "fruits": ["apple"],
+                        "composition_source": "model",
+                    },
+                )
+                self.assertEqual(response.status_code, 302)
+                saved = DiaryEntry.objects.latest("pk")
+                self.assertEqual(saved.fruits, [])
+                self.assertEqual(saved.composition_source, "unavailable")
+                self.assertEqual(saved.mass_grams, Decimal("135"))
+                for url in (
+                    response["Location"],
+                    reverse("detections:history"),
+                ):
+                    page = self.client.get(url)
+                    self.assertContains(page, "Распознавание пока недоступно")
+                    self.assertNotContains(page, "Яблоко")
+                json_url = reverse("detections:snack_export", args=[saved.pk])
+                row = self.client.get(json_url).json()["entries"][0]
+                self.assertEqual(row["fruits"], [])
+                self.assertIsNone(row["nutrition"]["totals"])
+                csv_url = reverse(
+                    "detections:snack_export_csv", args=[saved.pk]
+                )
+                self.assertNotContains(self.client.get(csv_url), "Яблоко")

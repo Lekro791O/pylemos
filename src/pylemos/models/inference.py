@@ -1,0 +1,63 @@
+"""Публичный контракт анализа фото для сайта и пакетного прогона."""
+
+from dataclasses import dataclass
+from typing import BinaryIO, Literal
+
+from PIL import Image
+
+
+@dataclass(frozen=True)
+class Detection:
+    """Класс, уверенность, рамка и необязательная масса съедобной части."""
+
+    class_name: str
+    confidence: float
+    box_xyxy: tuple[float, float, float, float]
+    mass_grams: float | None = None
+
+
+@dataclass(frozen=True)
+class ModelNutrition:
+    """КБЖУ учтённой порции в ккал и граммах, масса порции в граммах.
+
+    При частичном охвате модель может перечислить коды неучтённых классов.
+    """
+
+    coverage: Literal["complete", "partial"]
+    energy_kcal: float
+    protein_g: float
+    fat_g: float
+    carbohydrates_g: float
+    accounted_mass_grams: float | None = None
+    unaccounted_fruits: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class AnalysisResult:
+    """Состояние модели и детекции. Пустой результат возможен и при успехе."""
+
+    status: Literal["unavailable", "ok"]
+    detections: tuple[Detection, ...] = ()
+    nutrition: ModelNutrition | None = None
+
+
+def analyze_image(source: BinaryIO) -> AnalysisResult:
+    """Принять открытый seekable-поток JPEG/PNG начиная с первого байта.
+
+    Модель получает первый кадр как RGB, H×W×3, uint8 в диапазоне 0–255.
+    Размер и ориентация соответствуют сохранённым пикселям без поворота
+    по EXIF. Рамка (x_min, y_min, x_max, y_max) задана в пикселях исходного
+    изображения от верхнего левого угла, с правой и нижней границей до
+    W и H соответственно. Уверенность в [0, 1], класс — код датасета,
+    оценка массы съедобной части в граммах или None.
+    Если модель умеет считать КБЖУ, она возвращает ModelNutrition для
+    проанализированной порции. Если оценки нет, поле nutrition равно None.
+    """
+    with Image.open(source, formats=("JPEG", "PNG")) as image:
+        with image.convert("RGB") as rgb_image:
+            return _analyze_rgb(rgb_image)
+
+
+def _analyze_rgb(_image: Image.Image) -> AnalysisResult:
+    """Точка подключения модели и ленивой загрузки весов."""
+    return AnalysisResult(status="unavailable")

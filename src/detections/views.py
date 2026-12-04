@@ -1,5 +1,6 @@
 """Представления фруктового дневника и анализа фотографий."""
 
+import re
 from datetime import timedelta
 from typing import cast
 
@@ -11,6 +12,7 @@ from django.http import (
     Http404,
     HttpRequest,
     HttpResponse,
+    HttpResponseBadRequest,
     JsonResponse,
 )
 from django.shortcuts import get_object_or_404, redirect, render
@@ -19,16 +21,24 @@ from django.utils.translation import override
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
+from core.models import SiteSettings
+
+from .analysis import (
+    MASS_UNAVAILABLE,
+    MODEL_UNAVAILABLE,
+    analyze_photo,
+    estimate_masses,
+    recognized_fruits,
+)
+from .exports import export_diary
 from .forms import PhotoForm, SnackForm
-from .models import DiaryEntry, DiaryEntryQuerySet
+from .models import CompositionSource, DiaryEntry, DiaryEntryQuerySet
 from .today_preview import (
     DEMO_SNACKS,
     PREVIEW_DATE,
     preview_context,
     week_context,
 )
-
-MODEL_UNAVAILABLE = "Распознавание пока недоступно"
 
 
 def preview_suffix(request: HttpRequest) -> str:
@@ -54,7 +64,12 @@ def today(request: HttpRequest) -> HttpResponse:
         context = week_context(
             day,
             {entry.day for entry in entries},
-            {fruit for entry in entries for fruit in entry.fruits},
+            {
+                fruit
+                for entry in entries
+                if entry.composition_source == CompositionSource.MODEL
+                for fruit in entry.fruits
+            },
         )
         context["today_snacks"] = [
             entry for entry in entries if entry.day == day
@@ -66,42 +81,76 @@ def today(request: HttpRequest) -> HttpResponse:
 @require_http_methods(["GET", "HEAD", "POST"])
 @never_cache
 def analyze(request: HttpRequest) -> HttpResponse:
-    """Проверить фото или сохранить ручной состав для текущего владельца."""
+    """Проверить фото или сохранить перекус для текущего владельца."""
+    if request.method == "POST" and request.POST.get("intent") == "save":
+        return save_snack(request)
     form: PhotoForm = (
-        SnackForm() if request.user.is_authenticated else PhotoForm()
+        SnackForm(manual_mass=SiteSettings.get_solo().manual_mass_enabled)
+        if request.user.is_authenticated
+        else PhotoForm()
     )
     errors: list[str] = []
+    status = MODEL_UNAVAILABLE
+    mass_status = MASS_UNAVAILABLE
     if request.method == "POST":
-        if request.POST.get("intent") == "save":
-            return save_snack(request)
         preview = PhotoForm(request.POST, request.FILES)
         valid = preview.is_valid()
+        if valid:
+            result = analyze_photo(preview.cleaned_data["photo"])
+            if result.status == "ok":
+                status = "Анализ фото завершён"
+                if isinstance(form, SnackForm) and not form.manual_mass:
+                    estimates, _ = estimate_masses(
+                        result, recognized_fruits(result)
+                    )
+                    if estimates:
+                        mass_status = (
+                            "В сохранённой записи будет оценка массы."
+                        )
         errors = [
             item["message"] for item in preview["photo"].errors.get_json_data()
         ]
         if request.headers.get("Accept") == "application/json":
             return JsonResponse(
                 {
-                    "status": MODEL_UNAVAILABLE if valid else "",
+                    "status": status if valid else "",
+                    "mass_status": mass_status,
                     "errors": errors,
                 },
                 status=200 if valid else 400,
             )
-    return render_analyze(request, form, errors)
+    return render_analyze(
+        request, form, errors, status=status, mass_status=mass_status
+    )
 
 
 @login_required
 def save_snack(request: HttpRequest) -> HttpResponse:
-    form = SnackForm(request.POST, request.FILES)
+    site_settings = SiteSettings.get_solo()
+    form = SnackForm(
+        request.POST,
+        request.FILES,
+        manual_mass=site_settings.manual_mass_enabled,
+    )
     if form.is_valid():
-        snack = form.save(cast(AbstractBaseUser, request.user))
+        result = analyze_photo(form.cleaned_data["photo"])
+        snack = form.save(
+            cast(AbstractBaseUser, request.user),
+            result,
+            nutrition_mode=site_settings.nutrition_mode,
+        )
         return redirect("detections:snack_detail", snack_id=snack.pk)
     errors = [item["message"] for item in form["photo"].errors.get_json_data()]
     return render_analyze(request, form, errors)
 
 
 def render_analyze(
-    request: HttpRequest, form: PhotoForm, photo_errors: list[str]
+    request: HttpRequest,
+    form: PhotoForm,
+    photo_errors: list[str],
+    *,
+    status: str = MODEL_UNAVAILABLE,
+    mass_status: str = MASS_UNAVAILABLE,
 ) -> HttpResponse:
     return render(
         request,
@@ -109,7 +158,8 @@ def render_analyze(
         {
             "form": form,
             "photo_errors": photo_errors,
-            "status": MODEL_UNAVAILABLE,
+            "status": status,
+            "mass_status": mass_status,
             "preview_suffix": preview_suffix(request),
         },
         status=400 if photo_errors or form.errors else 200,
@@ -141,6 +191,7 @@ def history(request: HttpRequest) -> HttpResponse:
             "period": period,
             "preview_suffix": suffix,
             "demo": demo,
+            "selectable": not demo,
         },
     )
 
@@ -151,12 +202,61 @@ def history(request: HttpRequest) -> HttpResponse:
 def snack_detail(request: HttpRequest, snack_id: int) -> HttpResponse:
     """Открыть личную запись по идентификатору и владельцу."""
     snack = owned_snack(request, snack_id)
-    return render(request, "detections/snack_detail.html", {"snack": snack})
+    return render(
+        request,
+        "detections/snack_detail.html",
+        {"snack": snack, "nutrition": snack.nutrition},
+    )
 
 
 def owned_snack(request: HttpRequest, snack_id: int) -> DiaryEntry:
     owned: DiaryEntryQuerySet = DiaryEntry.objects.for_owner(request.user)
     return get_object_or_404(owned, **{DiaryEntry._meta.pk.name: snack_id})
+
+
+@login_required
+@never_cache
+@require_http_methods(["GET", "HEAD"])
+def snack_export(
+    request: HttpRequest, snack_id: int, export_format: str = "json"
+) -> HttpResponse:
+    if request.GET:
+        return HttpResponseBadRequest(
+            "Используйте ссылку со страницы перекуса."
+        )
+    return export_diary(
+        request, (owned_snack(request, snack_id),), export_format
+    )
+
+
+@login_required
+@never_cache
+@require_http_methods(["GET", "HEAD", "POST"])
+def diary_export(
+    request: HttpRequest, export_format: str = "json"
+) -> HttpResponse:
+    """Экспортировать все записи или выборку, целиком доступную владельцу."""
+    if request.GET:
+        return HttpResponseBadRequest("Передайте выбор записей через форму.")
+    owned: DiaryEntryQuerySet = DiaryEntry.objects.for_owner(request.user)
+    if request.method != "POST":
+        return export_diary(request, owned, export_format)
+
+    raw_ids = request.POST.getlist("ids")
+    if not raw_ids or any(
+        not re.fullmatch(r"[1-9][0-9]{0,18}", pk) for pk in raw_ids
+    ):
+        return HttpResponseBadRequest(
+            "Выберите хотя бы одну запись из дневника."
+        )
+    ids = {int(pk) for pk in raw_ids}
+    if max(ids) > 2**63 - 1:
+        raise Http404
+    pk_field = DiaryEntry._meta.pk.name
+    entries = list(owned.filter(**{f"{pk_field}__in": ids}))
+    if len(entries) != len(ids):
+        raise Http404
+    return export_diary(request, entries, export_format)
 
 
 @login_required

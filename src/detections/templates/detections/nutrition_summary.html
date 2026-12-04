@@ -1,0 +1,46 @@
+<section class="nutrition-summary" aria-labelledby="nutrition-title">
+  <h3 id="nutrition-title">КБЖУ</h3>
+  <p>{{ snack.get_nutrition_mode_display }}</p>
+  {% if snack.mass_grams %}
+    <p>Масса перекуса {{ snack.mass_grams }} г</p>
+  {% elif nutrition.status == "partial" %}
+    <p>Общая масса не определена</p>
+  {% else %}
+    <p>Масса не определена</p>
+  {% endif %}
+  {% if nutrition.totals %}
+    {% if nutrition.status == "partial" %}
+      <p class="nutrition-coverage">Частичный итог{% if nutrition.accounted_mass_grams %} за {{ nutrition.accounted_mass_grams }} г{% endif %}</p>
+    {% endif %}
+    <dl class="nutrition-values">
+      <div><dt>Энергия</dt><dd>{{ nutrition.totals.energy_kcal }} ккал</dd></div>
+      <div><dt>Белки</dt><dd>{{ nutrition.totals.protein_g }} г</dd></div>
+      <div><dt>Жиры</dt><dd>{{ nutrition.totals.fat_g }} г</dd></div>
+      <div><dt>Углеводы</dt><dd>{{ nutrition.totals.carbohydrates_g }} г</dd></div>
+    </dl>
+  {% elif snack.nutrition_mode == "model" %}
+    <p>Расчёт пока недоступен</p>
+  {% else %}
+    <p>КБЖУ неизвестны. Для расчёта нужны подтверждённый состав и известная масса.</p>
+  {% endif %}
+  {% if nutrition.not_counted %}
+    <p>Неучтённые фрукты — {{ nutrition.not_counted|join:", " }}.</p>
+  {% endif %}
+  {% if nutrition.fruits %}
+    <ul class="nutrition-portions" aria-label="Массы фруктов и справочные данные">
+      {% for fruit in nutrition.fruits %}
+        <li>
+          {% if fruit.reference_url %}<a href="{{ fruit.reference_url }}">{{ fruit.name }}</a>{% else %}{{ fruit.name }}{% endif %}
+          {% if fruit.mass_grams is not None %}· {{ fruit.mass_grams }} г{% if fruit.partial_mass %} (часть порции){% endif %}{% else %}· масса неизвестна{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  {% if nutrition.totals %}
+    {% if snack.nutrition_mode == "reference" %}
+      <p class="nutrition-source">Справочник на 100 г съедобной части — <a href="{{ snack.nutrition_source_url }}">{{ snack.nutrition_source }}</a>.</p>
+    {% else %}
+      <p class="nutrition-source">Источник — {{ snack.nutrition_source }}.</p>
+    {% endif %}
+  {% endif %}
+</section>

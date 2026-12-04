@@ -6,7 +6,6 @@
 {% block content %}
   <div class="page-heading"><h1>Добавить перекус</h1></div>
   {% url 'detections:analyze' as analyze_url %}
-  <p class="upload-status recognition-status">{{ status }}.</p>
   {% if not user.is_authenticated %}
     <p class="demo-label">
       Чтобы сохранить перекус, <a href="{% url 'detections:login' %}?next={{ analyze_url|urlencode }}">войдите</a>
@@ -29,27 +28,33 @@
       {% endif %}
     </div>
     <p class="upload-error" id="upload-error" role="alert">{% for error in photo_errors %}{{ error }} {% endfor %}</p>
-    <figure class="upload-preview" hidden>
-      <img alt="Предпросмотр выбранного фото">
-      <figcaption></figcaption>
-    </figure>
-    <div class="upload-status" role="status"></div>
-    {% if user.is_authenticated %}
-      <div class="account-form snack-form">
-        <fieldset class="fruit-choices">
-          <legend>Состав перекуса</legend>
-          <p class="field-help">Укажите состав вручную.</p>
-          {{ form.fruits.errors }}
-          {{ form.fruits }}
-        </fieldset>
-        <div class="account-field">
-          {{ form.mass_grams.label_tag }}
-          {{ form.mass_grams }}
-          {{ form.mass_grams.errors }}
-        </div>
-        <button type="submit" name="intent" value="save" class="button button-primary">Сохранить перекус</button>
-      </div>
-    {% endif %}
+    <div class="upload-status" role="status" data-upload-status></div>
+    <div class="analysis-layout">
+      <section class="analysis-result" aria-labelledby="analysis-heading">
+        <h2 id="analysis-heading">Результат анализа</h2>
+        <p class="recognition-status" aria-live="polite">{{ status }}.</p>
+        {% if user.is_authenticated %}
+          <div class="snack-form">
+            {{ form.non_field_errors }}
+            {% if form.manual_mass %}
+              <div class="account-field">
+                {{ form.mass_grams.label_tag }}
+                {{ form.mass_grams }}
+                {{ form.mass_grams.errors }}
+              </div>
+            {% else %}
+              <p>Массу определит модель, когда оценка будет доступна.</p>
+              <p data-estimated-mass>{{ mass_status }}</p>
+            {% endif %}
+            <button type="submit" name="intent" value="save" class="button button-primary">Сохранить перекус</button>
+            </div>
+        {% endif %}
+      </section>
+      <figure class="upload-preview" hidden>
+        <img alt="Предпросмотр выбранного фото">
+        <figcaption></figcaption>
+      </figure>
+    </div>
   </form>
   <a class="button page-action" href="{% url 'detections:today' %}{{ preview_suffix }}">Вернуться на главную</a>
   <script src="{% static 'detections/js/analyze.js' %}" defer></script>

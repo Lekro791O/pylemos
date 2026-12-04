@@ -10,7 +10,11 @@ const preview = form.querySelector(".upload-preview");
 const photo = preview.querySelector("img");
 const filename = preview.querySelector("figcaption");
 const error = form.querySelector(".upload-error");
-const status = form.querySelector("[role=status]");
+const status = form.querySelector("[data-upload-status]");
+const recognition = document.querySelector(".recognition-status");
+const estimatedMass = form.querySelector("[data-estimated-mass]");
+const initialRecognition = recognition.textContent;
+const initialMass = estimatedMass?.textContent;
 
 let pending;
 let previewUrl;
@@ -33,6 +37,8 @@ async function checkPhoto() {
         previewUrl = undefined;
     }
     error.textContent = "";
+    recognition.textContent = initialRecognition;
+    if (estimatedMass) estimatedMass.textContent = initialMass;
     input.removeAttribute("aria-invalid");
     status.textContent = file ? "Проверяем фото…" : "";
     if (save) {
@@ -62,6 +68,8 @@ async function checkPhoto() {
             error.textContent = result.errors.join(" ");
             return;
         }
+        recognition.textContent = result.status + ".";
+        if (estimatedMass) estimatedMass.textContent = result.mass_status;
         previewUrl = URL.createObjectURL(file);
         photo.src = previewUrl;
         filename.textContent = file.name;

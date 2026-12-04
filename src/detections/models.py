@@ -4,13 +4,30 @@ from __future__ import annotations
 
 from datetime import date, datetime, time
 from decimal import Decimal
+from typing import Any
 
 from django.conf import settings
 from django.contrib.auth.models import AbstractBaseUser
 from django.db import models
 from django.utils import timezone
 
+from core.models import NutritionMode
+
 from .fruits import fruit_icons
+from .nutrition import (
+    MODEL_SOURCE,
+    SOURCE_NAME,
+    SOURCE_URL,
+    NutritionSummary,
+    summarize_model_nutrition,
+    summarize_nutrition,
+)
+
+
+class CompositionSource(models.TextChoices):
+    LEGACY = "legacy", "Ранее введённый"
+    MODEL = "model", "Модель распознавания"
+    UNAVAILABLE = "unavailable", "Распознавание недоступно"
 
 
 class DiaryEntryQuerySet(models.QuerySet["DiaryEntry"]):
@@ -37,6 +54,29 @@ class DiaryEntry(models.Model):
             max_digits=7, decimal_places=1, null=True, blank=True
         )
     )
+    # Десятичные строки сохраняют точность граммов при записи в JSON.
+    fruit_masses: models.JSONField[dict[str, str], dict[str, str]] = (
+        models.JSONField(default=dict, blank=True)
+    )
+    partially_weighed_fruits: models.JSONField[list[str], list[str]] = (
+        models.JSONField(default=list, blank=True)
+    )
+    composition_source: models.CharField[str, str] = models.CharField(
+        max_length=12,
+        choices=CompositionSource,
+        default=CompositionSource.LEGACY,
+    )
+    nutrition_mode: models.CharField[str, str] = models.CharField(
+        max_length=9,
+        choices=NutritionMode,
+        default=NutritionMode.REFERENCE,
+    )
+    nutrition_reference_source: models.CharField[str, str] = models.CharField(
+        max_length=150, blank=True, default=SOURCE_NAME
+    )
+    model_nutrition: models.JSONField[dict[str, Any], dict[str, Any]] = (
+        models.JSONField(default=dict, blank=True)
+    )
 
     objects = DiaryEntryQuerySet.as_manager()
 
@@ -57,3 +97,48 @@ class DiaryEntry(models.Model):
     @property
     def fruit_icons(self) -> list[dict[str, str]]:
         return fruit_icons(self.fruits)
+
+    @property
+    def composition_label(self) -> str:
+        if self.composition_source == CompositionSource.UNAVAILABLE:
+            return "Распознавание пока недоступно"
+        if self.composition_source == CompositionSource.MODEL:
+            return (
+                "Состав определён моделью"
+                if self.fruits
+                else "Фрукты не обнаружены"
+            )
+        return (
+            "Архивный состав, введённый вручную"
+            if self.fruits
+            else "Состав неизвестен"
+        )
+
+    @property
+    def nutrition(self) -> NutritionSummary:
+        reference_mode = self.nutrition_mode == NutritionMode.REFERENCE
+        summary = summarize_nutrition(
+            self.fruits,
+            self.mass_grams,
+            self.fruit_masses,
+            partially_weighed_fruits=self.partially_weighed_fruits,
+            trusted=(
+                reference_mode
+                and self.composition_source == CompositionSource.MODEL
+            ),
+        )
+        if reference_mode:
+            return summary
+        return summarize_model_nutrition(summary.fruits, self.model_nutrition)
+
+    @property
+    def nutrition_source(self) -> str:
+        if self.nutrition_mode == NutritionMode.MODEL:
+            return MODEL_SOURCE
+        return self.nutrition_reference_source
+
+    @property
+    def nutrition_source_url(self) -> str | None:
+        if self.nutrition_mode == NutritionMode.REFERENCE:
+            return SOURCE_URL
+        return None
