@@ -2,6 +2,7 @@ __all__ = ()
 
 from pathlib import Path
 
+from django.http import HttpRequest
 from django.utils.translation import gettext_lazy as _
 from environs import Env
 
@@ -52,10 +53,23 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
+
+def show_debug_toolbar(request: HttpRequest) -> bool:
+    """Отключить панель отладки на странице визуального ревью."""
+    from debug_toolbar.middleware import show_toolbar
+
+    return request.path_info != "/" and show_toolbar(request)
+
+
 if DEBUG:
     INSTALLED_APPS.insert(-1, "debug_toolbar")
     MIDDLEWARE.insert(1, "debug_toolbar.middleware.DebugToolbarMiddleware")
     INTERNAL_IPS = ["127.0.0.1", "::1"]
+    DEBUG_TOOLBAR_CONFIG = {
+        "SHOW_TOOLBAR_CALLBACK": show_debug_toolbar,
+        # Стандартный show_toolbar учитывает DEBUG, в том числе в тестах.
+        "IS_RUNNING_TESTS": False,
+    }
 
 CORS_ALLOWED_ORIGINS: list[str] = env.list(
     "DJANGO_CORS_ALLOWED_ORIGINS", default=[]

@@ -1,0 +1,117 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f0f0f">
+  <title>Сегодня · Pylemos</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{% static 'detections/css/today.css' %}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-layout">
+      <span class="brand">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="13" r="7.5"/>
+          <path d="M12 5.5c0-2 2-3.5 4-3.5 0 2-1.6 3.5-4 3.5Zm0 4v7m-3.5-3.5h7"/>
+        </svg>
+        Pylemos
+      </span>
+      <nav aria-label="Основная навигация">
+        <ul class="navigation">
+          <li><a href="{% url 'detections:today' %}{% if request.GET.preview == 'empty' %}?preview=empty{% endif %}"
+                 aria-current="page">Сегодня</a></li>
+          <li><span aria-disabled="true">Добавить</span></li>
+          <li><span aria-disabled="true">Дневник</span></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="page-heading">
+      <h1>Сегодня</h1>
+      <time datetime="{{ preview_date }}">Среда, 2 декабря</time>
+    </div>
+
+    <section class="week-goal" aria-labelledby="goal-title">
+      <div class="goal-intro">
+        <h2 id="goal-title">Твоя неделя с фруктами</h2>
+      </div>
+      <div class="week-progress">
+        <p class="progress-label{% if completed_days %} has-progress{% endif %}">
+          <strong>{{ completed_days }}</strong> {% if completed_days == 1 %}день{% elif completed_days > 1 and completed_days < 5 %}дня{% else %}дней{% endif %} с полезными перекусами
+        </p>
+        <ul class="weekdays" aria-label="Отметки за неделю">
+          {% for day in weekdays %}
+            <li class="weekday{% if day.completed %} completed{% endif %}"
+                {% if day.today %}aria-current="date"{% endif %}>
+              <span class="day-mark" aria-hidden="true"></span>
+              <span class="day-label">{{ day.label }}</span>
+              <span class="sr-only">
+                {% if day.completed %}День засчитан{% else %}День не засчитан{% endif %}
+              </span>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+      <details class="add-snack">
+        <summary><span class="add-icon" aria-hidden="true">+</span> Добавить перекус</summary>
+        <p>Загрузка фото появится на следующем этапе</p>
+      </details>
+    </section>
+
+    <section class="collection" aria-labelledby="collection-title">
+      <h2 id="collection-title">Коллекция недели</h2>
+      <ul class="fruit-grid">
+        {% for fruit in fruits %}
+          <li class="fruit-card{% if fruit.unlocked %} unlocked{% endif %}">
+            <div class="fruit-art">
+              <img src="{% static fruit.icon %}" width="112" height="112" alt="">
+            </div>
+            <div class="fruit-caption">
+              <span>{{ fruit.name }}</span>
+              <span class="fruit-state">
+                {% if fruit.unlocked %}В коллекции{% else %}Предстоит открыть{% endif %}
+              </span>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="snacks" aria-labelledby="snacks-title">
+      <h2 id="snacks-title">Сегодняшние перекусы</h2>
+      {% if today_snacks %}
+        <ul class="snack-list">
+          {% for snack in today_snacks %}
+            <li class="snack-card">
+              <img class="snack-photo" src="{% static snack.photo %}" alt="">
+              <div class="snack-info">
+                <time datetime="{{ preview_date }}T{{ snack.time }}">{{ snack.time }}</time>
+                <p class="snack-title">{{ snack.title }}</p>
+                <ul class="snack-fruits" aria-label="Состав перекуса">
+                  {% for fruit in snack.fruits %}
+                    <li>
+                      <img src="{% static fruit.icon %}" width="32" height="32"
+                           alt="{{ fruit.name }}">
+                    </li>
+                  {% endfor %}
+                </ul>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="empty-snacks">
+          <span class="empty-icon" aria-hidden="true">+</span>
+          <p>Добавьте первый фруктовый перекус дня.</p>
+        </div>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>
