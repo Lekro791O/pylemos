@@ -15,6 +15,7 @@
     --amber: #ffa10b;
     --green: #94dba4;
     --green-surface: #1b3123;
+    caret-color: transparent;
 }
 
 * { box-sizing: border-box; }
@@ -70,9 +71,9 @@ ul {
     color: var(--amber);
 }
 
-.brand svg {
-    width: 23px;
-    height: 23px;
+.brand img {
+    width: 30px;
+    height: 30px;
 }
 
 .navigation {
@@ -395,7 +396,7 @@ time {
     }
 
     .brand { font-size: 16px; }
-    .brand svg { width: 19px; height: 19px; }
+    .brand img { width: 19px; height: 19px; }
 
     main.shell { padding-block: 25px 32px; }
 
@@ -483,6 +484,11 @@ time {
 }
 .analysis-result, .upload-preview { padding: 16px; border: 1px solid var(--line); }
 .analysis-result h2 { margin-bottom: 10px; }
+.detection-summary { display: grid; gap: 8px; margin-block: 10px; }
+.detection-summary:empty { display: none; }
+.detection-summary ul, .detection-summary ol { padding-inline-start: 1.5em; }
+.detection-summary ol { margin-block: 0; list-style: decimal; }
+.detection-summary ul { list-style: disc; }
 .upload-preview { margin: 0; min-width: 0; }
 
 .upload-preview img, .detail-photo {
@@ -574,7 +580,6 @@ time {
     background: #2c1b18;
 }
 .confirm-actions { margin-bottom: 0; }
-.export-actions { margin-bottom: 0; }
 .export-actions button { background: transparent; }
 .selectable-snack {
     display: grid;
@@ -592,12 +597,26 @@ time {
     cursor: pointer;
 }
 .snack-select input {
-    width: 25px;
-    height: 25px;
+    appearance: none;
+    width: 24px;
+    height: 24px;
     margin: 0;
-    accent-color: var(--amber);
+    border: 2px solid var(--muted);
+    border-radius: 0;
+    background-color: var(--background);
     cursor: pointer;
 }
+.snack-select input:hover { border-color: var(--amber); }
+.snack-select input:checked {
+    border-color: var(--amber);
+    background: var(--amber) url("../images/pixel-check.svg") center / 16px no-repeat;
+}
+
+@media (forced-colors: active) {
+    .snack-select input { appearance: auto; }
+    .snack-select input:checked { background: none; }
+}
+
 .detail-without-photo { grid-template-columns: minmax(0, 1fr); }
 .nutrition-summary { margin-top: 20px; }
 .nutrition-summary h3 { margin: 0 0 8px; font-size: 19px; font-weight: 400; }
@@ -620,4 +639,20 @@ time {
     .account-nav { grid-row: 1; grid-column: 2; }
     .navigation { justify-content: space-between; }
     .upload-zone .button { width: min(100%, 260px); }
+}
+
+.collection-link { margin: -4px 0 14px; font-size: 14px; }
+.collection-link a { color: var(--amber); }
+
+.achievement-reactions {
+    display: grid;
+    gap: 7px;
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    border-left: 3px solid var(--amber);
+    background: #241d12;
+}
+
+@media (max-width: 580px) {
+    .navigation { gap: 4px; font-size: clamp(11px, 3.4vw, 14px); }
 }

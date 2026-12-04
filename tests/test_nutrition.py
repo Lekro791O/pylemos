@@ -17,7 +17,6 @@ from pylemos.models import (
     AnalysisResult,
     Detection,
     ModelNutrition,
-    analyze_image,
 )
 
 from .test_diary import image_bytes
@@ -34,12 +33,10 @@ class NutritionTests(TestCase):
     def save_snack(
         self, *, result: AnalysisResult | None = None, **data: str
     ) -> DiaryEntry:
-        behavior = (
-            {"wraps": analyze_image}
-            if result is None
-            else {"return_value": result}
-        )
-        with patch("pylemos.models.analyze_image", **behavior) as analyze:
+        with patch(
+            "pylemos.models.analyze_image",
+            return_value=result or AnalysisResult("ok"),
+        ) as analyze:
             response = self.client.post(
                 self.analyze,
                 {
@@ -118,14 +115,11 @@ class NutritionTests(TestCase):
 
         settings.manual_mass_enabled = True
         settings.save()
-        for result in (
-            AnalysisResult("unavailable"),
-            AnalysisResult("ok", (apple, banana)),
-        ):
-            with self.subTest(result=result):
-                snack = self.save_snack(result=result, mass_grams="230")
-                self.assertEqual(snack.nutrition.status, "unknown")
-                self.assertIsNone(snack.nutrition.totals)
+        snack = self.save_snack(
+            result=AnalysisResult("ok", (apple, banana)), mass_grams="230"
+        )
+        self.assertEqual(snack.nutrition.status, "unknown")
+        self.assertIsNone(snack.nutrition.totals)
         single = self.save_snack(
             result=AnalysisResult("ok", (apple,)), mass_grams="100"
         )
@@ -184,7 +178,12 @@ class NutritionTests(TestCase):
             self.client.get(settings_url), "сможет возвращать КБЖУ"
         )
         response = self.client.post(
-            settings_url, {"_save": "1", "nutrition_mode": "model"}
+            settings_url,
+            {
+                "_save": "1",
+                "nutrition_mode": "model",
+                "confidence_threshold": "0.25",
+            },
         )
         self.assertEqual(response.status_code, 302)
         self.assertFalse(SiteSettings.get_solo().manual_mass_enabled)
@@ -243,10 +242,10 @@ class NutritionTests(TestCase):
         self.assertContains(detail, "Источник — Модель распознавания")
         self.assertNotContains(detail, "USDA FoodData Central")
         for missing_result in (
-            AnalysisResult("unavailable"),
+            AnalysisResult("ok"),
             AnalysisResult("ok", (detection,)),
         ):
-            with self.subTest(status=missing_result.status):
+            with self.subTest(detections=missing_result.detections):
                 snack = self.save_snack(
                     result=missing_result, mass_grams="100"
                 )

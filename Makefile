@@ -29,7 +29,6 @@ migrate:
 
 cli:
 	$(UV) run --locked pylemos $(ARGS)
-	@${OK}
 
 test:
 	$(UV) run --locked python src/manage.py test

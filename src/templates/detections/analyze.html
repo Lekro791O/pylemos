@@ -1,8 +1,6 @@
 {% extends "detections/base.html" %}
 {% load static %}
 
-{% block title %}Добавить перекус{% endblock %}
-
 {% block content %}
   <div class="page-heading"><h1>Добавить перекус</h1></div>
   {% url 'detections:analyze' as analyze_url %}
@@ -20,12 +18,11 @@
       <p class="upload-hint" id="upload-limit">JPEG или PNG, до 10 МБ и 25 Мп</p>
       <input type="file" id="snack-file" name="photo" required
              accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+             aria-label="Выбрать фото"
              aria-describedby="upload-help upload-limit upload-error"
              {% if photo_errors %}aria-invalid="true"{% endif %}>
       <label class="button button-primary" for="snack-file" hidden>Выбрать фото</label>
-      {% if not user.is_authenticated %}
-        <button type="submit" class="button button-primary" data-check-photo>Проверить фото</button>
-      {% endif %}
+      <button type="submit" class="button button-primary" data-check-photo>Проверить фото</button>
     </div>
     <p class="upload-error" id="upload-error" role="alert">{% for error in photo_errors %}{{ error }} {% endfor %}</p>
     <div class="upload-status" role="status" data-upload-status></div>
@@ -33,6 +30,11 @@
       <section class="analysis-result" aria-labelledby="analysis-heading">
         <h2 id="analysis-heading">Результат анализа</h2>
         <p class="recognition-status" aria-live="polite">{{ status }}.</p>
+        <div class="detection-summary" data-detection-summary>
+          {% include "detections/detection_summary.html" %}
+        </div>
+        <p data-estimated-mass>{{ mass_status }}</p>
+        <p data-nutrition-status>{{ nutrition_status }}</p>
         {% if user.is_authenticated %}
           <div class="snack-form">
             {{ form.non_field_errors }}
@@ -42,17 +44,14 @@
                 {{ form.mass_grams }}
                 {{ form.mass_grams.errors }}
               </div>
-            {% else %}
-              <p>Массу определит модель, когда оценка будет доступна.</p>
-              <p data-estimated-mass>{{ mass_status }}</p>
             {% endif %}
             <button type="submit" name="intent" value="save" class="button button-primary">Сохранить перекус</button>
             </div>
         {% endif %}
       </section>
-      <figure class="upload-preview" hidden>
-        <img alt="Предпросмотр выбранного фото">
-        <figcaption></figcaption>
+      <figure class="upload-preview"{% if not annotated_image %} hidden{% endif %}>
+        <img alt="Фото с результатом распознавания"{% if annotated_image %} src="{{ annotated_image }}"{% endif %}>
+        <figcaption>{{ filename }}</figcaption>
       </figure>
     </div>
   </form>

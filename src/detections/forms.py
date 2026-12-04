@@ -1,5 +1,6 @@
 """Серверная проверка фото и разрешённых данных перекуса."""
 
+from dataclasses import asdict
 from decimal import Decimal
 from typing import Any
 from uuid import uuid4
@@ -7,13 +8,21 @@ from uuid import uuid4
 from django import forms
 from django.contrib.auth.models import AbstractBaseUser
 from django.core.exceptions import ValidationError
+from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import UploadedFile
+from django.db import transaction
 from PIL import Image, UnidentifiedImageError
 
 from core.models import NutritionMode
 from pylemos.models import AnalysisResult
+from stats.reactions import record_reactions
 
-from .analysis import estimate_masses, model_nutrition_data, recognized_fruits
+from .analysis import (
+    annotate_photo,
+    estimate_masses,
+    model_nutrition_data,
+    recognized_fruits,
+)
 from .fruits import FRUITS
 from .models import CompositionSource, DiaryEntry
 from .nutrition import MAX_MASS, MIN_MASS, SOURCE_NAME
@@ -95,6 +104,10 @@ class SnackForm(PhotoForm):
         nutrition_mode: str,
     ) -> DiaryEntry:
         """Сохранить проверенные данные и убрать фото при сбое записи."""
+        if result.status != "ok":
+            raise ValueError("Сохранение требует успешного анализа фото.")
+        photo = self.cleaned_data["photo"]
+        annotation = annotate_photo(photo, result)
         fruits = recognized_fruits(result)
         masses, partial_fruits = (
             ({}, []) if self.manual_mass else estimate_masses(result, fruits)
@@ -106,11 +119,15 @@ class SnackForm(PhotoForm):
             owner=owner,
             title=", ".join(FRUITS[fruit] for fruit in fruits) or "Перекус",
             fruits=fruits,
-            composition_source=(
-                CompositionSource.MODEL
-                if result.status == "ok"
-                else CompositionSource.UNAVAILABLE
-            ),
+            composition_source=CompositionSource.MODEL,
+            analysis_result={
+                "status": result.status,
+                "confidence_threshold": result.confidence_threshold,
+                "weights_version": result.weights_version,
+                "confirmed_counts": result.counts,
+                "detections": [asdict(item) for item in result.detections],
+                "supported_classes": list(result.supported_classes),
+            },
             mass_grams=overall,
             fruit_masses={fruit: str(mass) for fruit, mass in masses.items()},
             partially_weighed_fruits=partial_fruits,
@@ -122,14 +139,20 @@ class SnackForm(PhotoForm):
             ),
             model_nutrition=model_nutrition_data(result),
         )
-        snack.photo.save(
-            f"{uuid4().hex}{self.photo_extension}",
-            self.cleaned_data["photo"],
-            save=False,
-        )
+        name = uuid4().hex
         try:
-            snack.save()
+            snack.photo.save(
+                f"{name}{self.photo_extension}", photo, save=False
+            )
+            snack.annotation.save(
+                f"{name}.png", ContentFile(annotation), save=False
+            )
+            with transaction.atomic():
+                snack.save()
+                if fruits:
+                    record_reactions(snack)
         except Exception:
             snack.photo.delete(save=False)
+            snack.annotation.delete(save=False)
             raise
         return snack

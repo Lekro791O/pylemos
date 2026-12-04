@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     # apps
     "core",
     "detections.apps.DetectionsConfig",
+    "stats",
     #
     "rest_framework",
     "corsheaders",
@@ -64,7 +65,9 @@ def show_debug_toolbar(request: HttpRequest) -> bool:
         match = resolve(request.path_info)
     except Resolver404:
         return show_toolbar(request)
-    return match.namespace != "detections" and show_toolbar(request)
+    return match.namespace not in {"detections", "stats"} and show_toolbar(
+        request
+    )
 
 
 if DEBUG:

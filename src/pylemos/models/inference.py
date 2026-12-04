@@ -1,9 +1,12 @@
 """Публичный контракт анализа фото для сайта и пакетного прогона."""
 
+from collections import Counter
 from dataclasses import dataclass
 from typing import BinaryIO, Literal
 
 from PIL import Image
+
+DEFAULT_CONFIDENCE_THRESHOLD = 0.25
 
 
 @dataclass(frozen=True)
@@ -39,9 +42,22 @@ class AnalysisResult:
     status: Literal["unavailable", "ok"]
     detections: tuple[Detection, ...] = ()
     nutrition: ModelNutrition | None = None
+    supported_classes: tuple[str, ...] = ()
+    error: str | None = None
+    confidence_threshold: float = DEFAULT_CONFIDENCE_THRESHOLD
+    weights_version: str | None = None
+
+    @property
+    def counts(self) -> dict[str, int]:
+        """Подсчитать объекты по классам из детекций."""
+        return dict(Counter(item.class_name for item in self.detections))
 
 
-def analyze_image(source: BinaryIO) -> AnalysisResult:
+def analyze_image(
+    source: BinaryIO,
+    *,
+    confidence_threshold: float = DEFAULT_CONFIDENCE_THRESHOLD,
+) -> AnalysisResult:
     """Принять открытый seekable-поток JPEG/PNG начиная с первого байта.
 
     Модель получает первый кадр как RGB, H×W×3, uint8 в диапазоне 0–255.
@@ -52,12 +68,19 @@ def analyze_image(source: BinaryIO) -> AnalysisResult:
     оценка массы съедобной части в граммах или None.
     Если модель умеет считать КБЖУ, она возвращает ModelNutrition для
     проанализированной порции. Если оценки нет, поле nutrition равно None.
+    Результат хранит применённый порог и SHA-256 загруженных весов.
     """
+    if not 0 <= confidence_threshold <= 1:
+        raise ValueError("Порог уверенности должен быть в диапазоне [0, 1].")
     with Image.open(source, formats=("JPEG", "PNG")) as image:
         with image.convert("RGB") as rgb_image:
-            return _analyze_rgb(rgb_image)
+            return _analyze_rgb(rgb_image, confidence_threshold)
 
 
-def _analyze_rgb(_image: Image.Image) -> AnalysisResult:
+def _analyze_rgb(
+    image: Image.Image, confidence_threshold: float
+) -> AnalysisResult:
     """Точка подключения модели и ленивой загрузки весов."""
-    return AnalysisResult(status="unavailable")
+    from .yolo import analyze_rgb
+
+    return analyze_rgb(image, confidence_threshold)

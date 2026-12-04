@@ -1,6 +1,6 @@
 """Переход от проверенного веб-файла к общему интерфейсу инференса."""
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from decimal import Decimal, ROUND_HALF_UP
 from math import isfinite
 from typing import BinaryIO, cast
@@ -17,13 +17,64 @@ MODEL_UNAVAILABLE = "Распознавание пока недоступно"
 MASS_UNAVAILABLE = "Масса не определена"
 
 
-def analyze_photo(photo: UploadedFile) -> models.AnalysisResult:
+def analyze_photo(
+    photo: UploadedFile, confidence_threshold: float
+) -> models.AnalysisResult:
     """Запустить анализ проверенного файла и оставить его готовым к записи."""
     photo.seek(0)
     try:
-        return models.analyze_image(cast(BinaryIO, photo.file))
+        result = models.analyze_image(
+            cast(BinaryIO, photo.file),
+            confidence_threshold=confidence_threshold,
+        )
+        return replace(
+            result,
+            confidence_threshold=confidence_threshold,
+            detections=tuple(
+                item
+                for item in result.detections
+                if result.status == "ok"
+                and item.class_name in FRUITS
+                and confidence_threshold <= item.confidence <= 1
+            ),
+        )
     finally:
         photo.seek(0)
+
+
+def annotate_photo(
+    photo: UploadedFile, result: models.AnalysisResult
+) -> bytes:
+    """Использовать общую разметку и сохранить позицию потока для записи."""
+    photo.seek(0)
+    try:
+        return models.annotate_image(cast(BinaryIO, photo.file), result)
+    finally:
+        photo.seek(0)
+
+
+def detection_summary(result: models.AnalysisResult) -> dict[str, object]:
+    """Подготовить общий список для предпросмотра и личной записи."""
+    counts = result.counts
+    return {
+        "total": len(result.detections),
+        "counts": [
+            (label, counts.get(code, 0))
+            for code, label in FRUITS.items()
+            if code in result.supported_classes or code in counts
+        ],
+        "missing": [
+            label
+            for code, label in FRUITS.items()
+            if result.supported_classes
+            and code not in result.supported_classes
+        ],
+        "objects": [
+            (FRUITS[item.class_name], round(item.confidence * 100))
+            for item in result.detections
+            if item.class_name in FRUITS
+        ],
+    }
 
 
 def recognized_fruits(result: models.AnalysisResult) -> list[str]:

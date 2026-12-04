@@ -1,0 +1,141 @@
+{% extends "detections/base.html" %}
+{% load i18n l10n static %}
+
+{% block title %}Статистика · Pylemos{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{% static 'stats/css/overview.css' %}">
+  <script src="{% static 'stats/js/calendar.js' %}" defer></script>
+{% endblock %}
+
+{% block content %}
+  {% url 'detections:history' as history_url %}
+  <div class="page-heading"><h1>Статистика</h1></div>
+  <section class="stats-panel calendar-panel" aria-labelledby="calendar-title">
+    <div class="calendar-heading">
+      <h2 id="calendar-title">Календарь перекусов</h2>
+      <div class="year-control">
+        {% if previous_year %}
+          <a class="button" href="?year={{ previous_year|unlocalize }}"
+             aria-label="Предыдущий год, {{ previous_year|unlocalize }}">‹</a>
+        {% endif %}
+        <form method="get">
+          <label class="sr-only" for="stats-year">Год</label>
+          <input id="stats-year" name="year" type="number" inputmode="numeric"
+                 min="1" max="9999" value="{{ year|unlocalize }}" required>
+          <button class="button" type="submit">Показать</button>
+        </form>
+        {% if next_year %}
+          <a class="button" href="?year={{ next_year|unlocalize }}"
+             aria-label="Следующий год, {{ next_year|unlocalize }}">›</a>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if not year_days %}
+      <p class="calendar-empty">За этот год подтверждённых фруктовых перекусов пока нет.</p>
+    {% endif %}
+    <p class="calendar-scroll-hint">Прокрути календарь, чтобы увидеть остальные месяцы.</p>
+    <p id="calendar-keys" class="sr-only">Стрелки перемещают фокус между днями. Enter открывает дневник за выбранный день.</p>
+    <div class="calendar-scroll">
+      <div class="heatmap" style="--weeks:{{ weeks|unlocalize }}"
+           role="group" aria-labelledby="calendar-title" aria-describedby="calendar-keys">
+        {% for month, column in months %}
+          <span class="heatmap-month" style="grid-column:{{ column|unlocalize }}" aria-hidden="true">{{ month }}</span>
+        {% endfor %}
+        {% for weekday in weekdays %}
+          <span class="heatmap-weekday" style="grid-row:{{ forloop.counter|add:'1' }}" aria-hidden="true">{{ weekday }}</span>
+        {% endfor %}
+        {% language "ru" %}
+          {% for cell in cells %}
+            {% with iso_date=cell.day|date:"Y-m-d" %}
+              <a class="heatmap-day heatmap-level-{{ cell.level }}"
+                 style="grid-column:{{ cell.week_column }};grid-row:{{ cell.day.weekday|add:'2' }}"
+                 href="{{ history_url }}?date={{ iso_date }}" data-date="{{ iso_date }}"
+                 {% if cell.day == today %}aria-current="date"{% endif %}
+                 title="{{ cell.day|date:'l, j E Y' }} · Перекусов: {{ cell.snacks }}"
+                 aria-label="{{ cell.day|date:'l, j E Y' }} · Перекусов: {{ cell.snacks }}"></a>
+            {% endwith %}
+          {% endfor %}
+        {% endlanguage %}
+      </div>
+    </div>
+    <div class="calendar-footer">
+      <p id="calendar-day-label" aria-hidden="true">Выбери день, чтобы открыть дневник.</p>
+      <div class="heatmap-legend" role="group" aria-label="Число перекусов за день">
+        <span class="heatmap-level-0">0</span><span class="heatmap-level-1">1</span>
+        <span class="heatmap-level-2">2</span><span class="heatmap-level-3">3</span>
+        <span class="heatmap-level-4">4+</span>
+      </div>
+    </div>
+    {% if year_days %}
+      <details class="calendar-text">
+        <summary>Дни с перекусами списком</summary>
+        <ul>
+          {% language "ru" %}
+            {% for item in year_days %}
+              <li><a href="{{ history_url }}?date={{ item.day|date:'Y-m-d' }}">{{ item.day|date:"j E Y" }}</a> · Перекусов: {{ item.snacks }}</li>
+            {% endfor %}
+          {% endlanguage %}
+        </ul>
+      </details>
+    {% endif %}
+  </section>
+
+  <section class="stats-panel stats-totals" aria-labelledby="totals-title">
+    <h2 id="totals-title">Итоги за {{ year|unlocalize }} год</h2>
+    <dl class="stats-counters">
+      <div><dt>Дней с перекусами</dt><dd>{{ year_days|length }}</dd></div>
+      <div><dt>Распознанных фруктов</dt><dd>{{ fruit_total }}</dd></div>
+      <div><dt>Видов фруктов</dt><dd>{{ type_total }} <small>/ {{ fruits|length }}</small></dd></div>
+    </dl>
+    <ul class="stats-fruits">
+      {% for label, count, icon in fruits %}
+        <li><img src="{% static icon %}" alt="" width="32" height="32"><span>{{ label }}</span><strong>{{ count }}</strong></li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="stats-gallery" aria-labelledby="achievements-title">
+    <div class="gallery-heading">
+      <h2 id="achievements-title">Достижения</h2>
+      <p>За всё время · недельный прогресс с понедельника</p>
+    </div>
+    <ul class="achievement-grid">
+      {% language "ru" %}
+        {% for card in achievements %}
+          <li class="achievement-card{% if card.opened %} is-open{% endif %}" id="{{ card.key }}">
+            {% static 'stats/images/' as icons %}
+            <img src="{{ icons }}{{ card.icon }}{% if not card.opened %}-locked{% endif %}.svg"
+                 alt="" width="64" height="64">
+            <div>
+              <h3>{{ card.title }}</h3>
+              <p>{{ card.condition }}</p>
+              {% if card.opened %}
+                <p class="achievement-status">Открыто <time datetime="{{ card.opened|date:'Y-m-d' }}">{{ card.opened|date:"j E Y" }}</time></p>
+              {% endif %}
+              {% if card.weekly or not card.opened and card.target > 1 %}
+                <div class="achievement-progress">
+                  <label for="progress-{{ card.key }}">{% if card.weekly %}Эта неделя{% else %}Прогресс{% endif %} · {{ card.progress }} / {{ card.target }}</label>
+                  <progress id="progress-{{ card.key }}" value="{{ card.progress }}" max="{{ card.target }}"></progress>
+                </div>
+              {% elif not card.opened %}
+                <p class="achievement-status locked">Закрыто</p>
+              {% endif %}
+              {% if card.completed_weeks %}
+                <details class="past-weeks">
+                  <summary>Прошлые завершённые недели ({{ card.completed_weeks|length }})</summary>
+                  <ul aria-label="Даты начала недель">
+                    {% for week in card.completed_weeks %}
+                      <li>Неделя с <time datetime="{{ week|date:'Y-m-d' }}">{{ week|date:"j E Y" }}</time></li>
+                    {% endfor %}
+                  </ul>
+                </details>
+              {% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      {% endlanguage %}
+    </ul>
+  </section>
+{% endblock %}

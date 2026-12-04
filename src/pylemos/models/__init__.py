@@ -5,6 +5,17 @@
 пакета работал до настройки окружения для обучения и инференса.
 """
 
-from .inference import AnalysisResult, Detection, ModelNutrition, analyze_image
+from .inference import (
+    DEFAULT_CONFIDENCE_THRESHOLD,
+    AnalysisResult,
+    Detection,
+    ModelNutrition,
+    analyze_image,
+)
+from .annotation import annotate_image
 
-__all__ = ("AnalysisResult", "Detection", "ModelNutrition", "analyze_image")
+__all__ = (
+    "AnalysisResult", "Detection", "ModelNutrition", "analyze_image",
+    "annotate_image",
+    "DEFAULT_CONFIDENCE_THRESHOLD",
+)

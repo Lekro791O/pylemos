@@ -13,17 +13,24 @@ const error = form.querySelector(".upload-error");
 const status = form.querySelector("[data-upload-status]");
 const recognition = document.querySelector(".recognition-status");
 const estimatedMass = form.querySelector("[data-estimated-mass]");
+const nutritionStatus = form.querySelector("[data-nutrition-status]");
+const summary = form.querySelector("[data-detection-summary]");
 const initialRecognition = recognition.textContent;
-const initialMass = estimatedMass?.textContent;
+const initialMass = "Масса не определена";
 
 let pending;
-let previewUrl;
 
 input.classList.add("sr-only");
 choose.hidden = false;
-if (check) {
-    check.hidden = true;
-}
+check.hidden = true;
+if (save) save.disabled = true;
+
+form.addEventListener("submit", (event) => {
+    if (event.submitter === check) {
+        event.preventDefault();
+        checkPhoto();
+    }
+});
 
 async function checkPhoto() {
     const [file] = input.files;
@@ -32,17 +39,16 @@ async function checkPhoto() {
     pending = controller;
     preview.hidden = true;
     photo.removeAttribute("src");
-    if (previewUrl) {
-        URL.revokeObjectURL(previewUrl);
-        previewUrl = undefined;
-    }
+    summary.replaceChildren();
+    check.hidden = true;
     error.textContent = "";
     recognition.textContent = initialRecognition;
-    if (estimatedMass) estimatedMass.textContent = initialMass;
+    estimatedMass.textContent = initialMass;
+    nutritionStatus.textContent = "";
     input.removeAttribute("aria-invalid");
     status.textContent = file ? "Проверяем фото…" : "";
     if (save) {
-        save.disabled = Boolean(file);
+        save.disabled = true;
     }
     if (!file) {
         return;
@@ -64,14 +70,20 @@ async function checkPhoto() {
         }
         status.textContent = "";
         if (!response.ok) {
-            input.setAttribute("aria-invalid", "true");
+            if (response.status === 400) {
+                input.setAttribute("aria-invalid", "true");
+            } else {
+                recognition.textContent = result.status + ".";
+                check.hidden = false;
+            }
             error.textContent = result.errors.join(" ");
             return;
         }
         recognition.textContent = result.status + ".";
-        if (estimatedMass) estimatedMass.textContent = result.mass_status;
-        previewUrl = URL.createObjectURL(file);
-        photo.src = previewUrl;
+        estimatedMass.textContent = result.mass_status;
+        nutritionStatus.textContent = result.nutrition_status;
+        summary.innerHTML = result.summary_html;
+        photo.src = result.annotated_image;
         filename.textContent = file.name;
         preview.hidden = false;
         if (save) {
@@ -81,9 +93,7 @@ async function checkPhoto() {
         if (!controller.signal.aborted) {
             status.textContent = "";
             error.textContent = "Не удалось проверить фото. Попробуйте ещё раз.";
-            if (save) {
-                save.disabled = false;
-            }
+            check.hidden = false;
         }
     }
 }

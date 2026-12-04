@@ -110,6 +110,7 @@ class DiaryTests(TestCase):
                     {
                         "intent": "save",
                         "mass_grams": mass,
+                        "fruits": ["pear", "orange"],
                         "photo": SimpleUploadedFile(
                             "photo.jpg", image_bytes("PNG")
                         ),
@@ -132,6 +133,7 @@ class DiaryTests(TestCase):
         apple = entries.get(title="Яблоко")
         detail = reverse("detections:snack_detail", args=[apple.pk])
         photo = reverse("detections:snack_photo", args=[apple.pk])
+        annotation = reverse("detections:snack_annotation", args=[apple.pk])
         delete = reverse("detections:snack_delete", args=[apple.pk])
         raw_photo = f"/media/{apple.photo.name}"
 
@@ -165,6 +167,11 @@ class DiaryTests(TestCase):
         self.assertEqual(
             b"".join(response.streaming_content), image_bytes("PNG")
         )
+        marked = self.client.get(annotation)
+        self.assertEqual(marked.status_code, 200)
+        with Image.open(BytesIO(b"".join(marked.streaming_content))) as image:
+            self.assertEqual(image.size, (8, 8))
+            self.assertNotEqual(image.getpixel((0, 0)), (255, 215, 0))
         self.assertIn("private", response.headers["Cache-Control"])
         self.assertEqual(self.client.get(raw_photo).status_code, 404)
 
@@ -187,7 +194,14 @@ class DiaryTests(TestCase):
         reader_detail = response.headers["Location"]
         self.assertContains(self.client.get(history), "Апельсин")
         self.assertNotContains(self.client.get(history), "Яблоко")
-        for url in (detail, photo, delete, raw_photo):
+        for url in (
+            detail,
+            photo,
+            annotation,
+            delete,
+            raw_photo,
+            f"/media/{apple.annotation.name}",
+        ):
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url).status_code, 404)
         self.assertEqual(self.client.post(delete).status_code, 404)
@@ -207,14 +221,15 @@ class DiaryTests(TestCase):
         self.assertFalse(entries.filter(pk=apple.pk).exists())
         self.assertEqual(self.client.get(photo).status_code, 404)
         self.assertFalse((self.media / apple.photo.name).exists())
+        self.assertFalse((self.media / apple.annotation.name).exists())
 
     def test_upload_checks_bytes_and_does_not_create_entries(self) -> None:
         analyze = reverse("detections:analyze")
         png = image_bytes("PNG")
         jpeg = image_bytes("JPEG")
         cases = (
-            ("JPEG", "valid.jpg", jpeg, 200),
-            ("PNG", "valid.png", png, 200),
+            ("JPEG", "valid.jpg", jpeg, 503),
+            ("PNG", "valid.png", png, 503),
             ("GIF", "valid.gif", image_bytes("GIF"), 400),
             ("Подмена расширения", "fake.png", image_bytes("GIF"), 400),
             ("Повреждённый PNG", "broken.png", png[:-16], 400),
@@ -224,18 +239,19 @@ class DiaryTests(TestCase):
         )
         for label, name, data, status in cases:
             with self.subTest(label=label):
-                response = self.client.post(
-                    analyze,
-                    {"photo": SimpleUploadedFile(name, data, "image/png")},
-                    HTTP_ACCEPT="application/json",
-                )
+                with patch.dict("os.environ", {"PYLEMOS_MODEL_WEIGHTS": ""}):
+                    response = self.client.post(
+                        analyze,
+                        {"photo": SimpleUploadedFile(name, data, "image/png")},
+                        HTTP_ACCEPT="application/json",
+                    )
                 self.assertEqual(response.status_code, status)
                 result = response.json()
-                if status == 200:
+                if status == 503:
                     self.assertEqual(
                         result["status"], "Распознавание пока недоступно"
                     )
-                    self.assertEqual(result["errors"], [])
+                    self.assertIn("PYLEMOS_MODEL_WEIGHTS", result["errors"][0])
                 else:
                     self.assertEqual(result["status"], "")
                     self.assertTrue(result["errors"])
@@ -267,55 +283,46 @@ class DiaryTests(TestCase):
         self.assertFalse(DiaryEntry.objects.exists())
         self.assertFalse(list(self.media.rglob("*")))
 
-    def test_unavailable_model_keeps_new_photo_without_composition(
-        self,
-    ) -> None:
+    def test_failed_analysis_does_not_save_photo_or_composition(self) -> None:
         owner = get_user_model().objects.create_user(username="owner")
         self.client.force_login(owner)
         analyze = reverse("detections:analyze")
         self.assertNotContains(self.client.get(analyze), 'name="fruits"')
-        for image_format in ("JPEG", "PNG"):
-            with self.subTest(image_format=image_format):
-                data = image_bytes(image_format)
-                preview = self.client.post(
-                    analyze,
-                    {
-                        "photo": SimpleUploadedFile("photo", data),
-                        "fruits": ["apple"],
-                    },
-                    HTTP_ACCEPT="application/json",
-                )
-                self.assertEqual(
-                    preview.json()["status"], "Распознавание пока недоступно"
-                )
-                self.assertNotContains(preview, "apple")
+        for weights in ("", "missing.pt"):
+            with (
+                self.subTest(weights=weights),
+                patch.dict("os.environ", {"PYLEMOS_MODEL_WEIGHTS": weights}),
+            ):
                 response = self.client.post(
                     analyze,
                     {
                         "intent": "save",
-                        "photo": SimpleUploadedFile("photo", data),
+                        "photo": SimpleUploadedFile(
+                            "photo", image_bytes("PNG")
+                        ),
                         "mass_grams": "135",
                         "fruits": ["apple"],
                         "composition_source": "model",
                     },
                 )
-                self.assertEqual(response.status_code, 302)
-                saved = DiaryEntry.objects.latest("pk")
-                self.assertEqual(saved.fruits, [])
-                self.assertEqual(saved.composition_source, "unavailable")
-                self.assertEqual(saved.mass_grams, Decimal("135"))
-                for url in (
-                    response["Location"],
-                    reverse("detections:history"),
-                ):
-                    page = self.client.get(url)
-                    self.assertContains(page, "Распознавание пока недоступно")
-                    self.assertNotContains(page, "Яблоко")
-                json_url = reverse("detections:snack_export", args=[saved.pk])
-                row = self.client.get(json_url).json()["entries"][0]
-                self.assertEqual(row["fruits"], [])
-                self.assertIsNone(row["nutrition"]["totals"])
-                csv_url = reverse(
-                    "detections:snack_export_csv", args=[saved.pk]
+                self.assertContains(
+                    response, "PYLEMOS_MODEL_WEIGHTS", status_code=503
                 )
-                self.assertNotContains(self.client.get(csv_url), "Яблоко")
+        with (
+            patch.dict("os.environ", {"PYLEMOS_MODEL_WEIGHTS": "detector.pt"}),
+            patch("pylemos.models.yolo.load_detector") as load,
+            self.assertLogs("pylemos.models.yolo", level="ERROR"),
+        ):
+            load.return_value.predict.side_effect = RuntimeError()
+            response = self.client.post(
+                analyze,
+                {
+                    "intent": "save",
+                    "photo": SimpleUploadedFile("photo", image_bytes("PNG")),
+                },
+            )
+        self.assertContains(
+            response, "Ошибка при обработке фото моделью", status_code=503
+        )
+        self.assertFalse(DiaryEntry.objects.exists())
+        self.assertFalse(list(self.media.rglob("*")))

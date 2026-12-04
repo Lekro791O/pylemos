@@ -1,8 +1,6 @@
 {% extends "detections/base.html" %}
 {% load i18n static %}
 
-{% block title %}Сегодня{% endblock %}
-
 {% block content %}
     <div class="page-heading">
       <h1>Сегодня</h1>
@@ -18,7 +16,7 @@
       </div>
       <div class="week-progress">
         <p class="progress-label{% if completed_days %} has-progress{% endif %}">
-          <strong>{{ completed_days }}</strong> {% if completed_days == 1 %}день{% elif completed_days > 1 and completed_days < 5 %}дня{% else %}дней{% endif %} с полезными перекусами
+          <strong>{{ completed_days }}</strong> {% if completed_days == 1 %}день{% elif completed_days > 1 and completed_days < 5 %}дня{% else %}дней{% endif %} с фруктовыми перекусами
         </p>
         <ul class="weekdays" aria-label="Отметки за неделю">
           {% for day in weekdays %}
@@ -41,6 +39,9 @@
 
     <section class="collection" aria-labelledby="collection-title">
       <h2 id="collection-title">Коллекция недели</h2>
+      {% if not demo %}
+        <p class="collection-link"><a href="{% url 'stats:overview' %}#collection">Прогресс и прошлые недели</a></p>
+      {% endif %}
       <ul class="fruit-grid">
         {% for fruit in fruits %}
           <li class="fruit-card{% if fruit.unlocked %} unlocked{% endif %}">

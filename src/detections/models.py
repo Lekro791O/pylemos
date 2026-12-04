@@ -9,11 +9,12 @@ from typing import Any
 from django.conf import settings
 from django.contrib.auth.models import AbstractBaseUser
 from django.db import models
+from django.db.models.functions import TruncDate
 from django.utils import timezone
 
 from core.models import NutritionMode
 
-from .fruits import fruit_icons
+from .fruits import FRUITS, fruit_icons
 from .nutrition import (
     MODEL_SOURCE,
     SOURCE_NAME,
@@ -36,6 +37,25 @@ class DiaryEntryQuerySet(models.QuerySet["DiaryEntry"]):
         owner_field = self.model._meta.get_field("owner").name
         return self.filter(**{owner_field: owner})
 
+    def with_local_day(self) -> "DiaryEntryQuerySet":
+        recorded_field = self.model._meta.get_field("recorded_at").name
+        return self.annotate(
+            local_day=TruncDate(
+                recorded_field, tzinfo=timezone.get_default_timezone()
+            )
+        )
+
+    def confirmed(self) -> "DiaryEntryQuerySet":
+        source = self.model._meta.get_field("composition_source").name
+        analysis = self.model._meta.get_field("analysis_result").name
+        return self.filter(
+            **{
+                source: CompositionSource.MODEL,
+                f"{analysis}__status": "ok",
+                f"{analysis}__confirmed_counts__has_any_keys": list(FRUITS),
+            }
+        )
+
 
 class DiaryEntry(models.Model):
     owner: models.ForeignKey[AbstractBaseUser, AbstractBaseUser] = (
@@ -46,6 +66,11 @@ class DiaryEntry(models.Model):
         models.DateTimeField(default=timezone.now)
     )
     photo = models.ImageField(upload_to="snacks/", blank=True)
+    annotation = models.ImageField(upload_to="snacks/annotations/", blank=True)
+    # Подтверждённые количества фиксируются вместе с порогом инференса.
+    analysis_result: models.JSONField[dict[str, Any], dict[str, Any]] = (
+        models.JSONField(default=dict, blank=True)
+    )
     fruits: models.JSONField[list[str], list[str]] = models.JSONField(
         default=list, blank=True
     )
@@ -88,11 +113,17 @@ class DiaryEntry(models.Model):
 
     @property
     def day(self) -> date:
-        return timezone.localtime(self.recorded_at).date()
+        local = timezone.localtime(
+            self.recorded_at, timezone.get_default_timezone()
+        )
+        return local.date()
 
     @property
     def time(self) -> time:
-        return timezone.localtime(self.recorded_at).time()
+        local = timezone.localtime(
+            self.recorded_at, timezone.get_default_timezone()
+        )
+        return local.time()
 
     @property
     def fruit_icons(self) -> list[dict[str, str]]:

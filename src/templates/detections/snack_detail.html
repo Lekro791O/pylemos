@@ -1,8 +1,6 @@
 {% extends "detections/base.html" %}
 {% load i18n static %}
 
-{% block title %}{% if confirm_delete %}Удалить перекус{% else %}{{ snack.title }}{% if demo %} · Пример перекуса{% endif %}{% endif %}{% endblock %}
-
 {% block content %}
   {% if confirm_delete %}
     <div class="page-heading"><h1>Удалить перекус?</h1></div>
@@ -21,20 +19,32 @@
       {% language "ru" %}{{ snack.day|date:"j E Y" }}{% endlanguage %}, {{ snack.time|time:"H:i" }}
     </time>
   </div>
+  {% if reactions %}
+    <ul class="achievement-reactions" aria-label="Новые достижения">
+      {% for reaction in reactions %}
+        <li>{{ reaction }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
   <article class="detail-card{% if not snack.photo %} detail-without-photo{% endif %}">
     {% if snack.photo %}
     <figure>
-      <img class="detail-photo" src="{% if demo %}{% static snack.photo %}{% else %}{% url 'detections:snack_photo' snack.id %}{% endif %}" alt="Фото перекуса">
+      <img class="detail-photo" src="{% if demo %}{% static snack.photo %}{% elif snack.annotation %}{% url 'detections:snack_annotation' snack.id %}{% else %}{% url 'detections:snack_photo' snack.id %}{% endif %}" alt="{% if snack.annotation %}Фото с результатом распознавания{% else %}Фото перекуса{% endif %}">
+      {% if snack.annotation %}<figcaption><a href="{% url 'detections:snack_photo' snack.id %}">Исходное фото</a></figcaption>{% endif %}
       {% if demo %}<figcaption class="snack-example">Демонстрационное фото</figcaption>{% endif %}
     </figure>
     {% endif %}
     <div>
       <h2>{% if demo %}Пример состава{% else %}{{ snack.composition_label }}{% endif %}</h2>
+      {% if summary %}
+        <div class="detection-summary">{% include "detections/detection_summary.html" %}</div>
+      {% else %}
       <ul class="detail-fruits">
         {% for fruit in snack.fruit_icons %}
           <li><img src="{% static fruit.icon %}" width="32" height="32" alt=""> {{ fruit.name }}</li>
         {% endfor %}
       </ul>
+      {% endif %}
       {% if not demo %}{% include "detections/nutrition_summary.html" %}{% endif %}
     </div>
   </article>

@@ -48,6 +48,12 @@ urlpatterns: list[URLPattern] = [
         "history/<int:snack_id>/photo/", views.snack_photo, name="snack_photo"
     ),
     path(
+        "history/<int:snack_id>/annotation/",
+        views.snack_photo,
+        {"annotated": True},
+        name="snack_annotation",
+    ),
+    path(
         "history/<int:snack_id>/delete/",
         views.snack_delete,
         name="snack_delete",

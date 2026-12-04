@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from solo.models import SingletonModel
+
+from pylemos.models import DEFAULT_CONFIDENCE_THRESHOLD
 
 
 class NutritionMode(models.TextChoices):
@@ -30,13 +33,26 @@ class SiteSettings(SingletonModel):
         ),
     )
 
+    confidence_threshold: models.FloatField[float, float] = models.FloatField(
+        "Порог уверенности детекции",
+        default=DEFAULT_CONFIDENCE_THRESHOLD,
+        validators=[MinValueValidator(0), MaxValueValidator(1)],
+        help_text="От 0 до 1. Применяется при новых обработках фото.",
+    )
+
     class Meta:
         verbose_name = "Настройки сайта"
         verbose_name_plural = "Настройки сайта"
         constraints = [
             models.CheckConstraint(
+                condition=models.Q(
+                    confidence_threshold__gte=0, confidence_threshold__lte=1
+                ),
+                name="core_confidence_threshold_range",
+            ),
+            models.CheckConstraint(
                 condition=models.Q(pk=1), name="core_site_settings_singleton"
-            )
+            ),
         ]
 
     def __str__(self) -> str:

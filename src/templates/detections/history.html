@@ -1,7 +1,5 @@
 {% extends "detections/base.html" %}
-{% load i18n static %}
-
-{% block title %}Дневник{% endblock %}
+{% load i18n l10n static %}
 
 {% block content %}
   {% url 'detections:history' as history_url %}
@@ -14,6 +12,12 @@
        {% if period == "all" %}aria-current="true"{% endif %}>Все дни</a>
     <a class="button" href="{{ history_url }}?period=today{% if preview_suffix %}&amp;preview=empty{% endif %}"
        {% if period == "today" %}aria-current="true"{% endif %}>Сегодня</a>
+    {% if period == "date" %}
+      <span class="button" aria-current="true">
+        {% language "ru" %}{{ selected_day|date:"j E Y" }}{% endlanguage %}
+      </span>
+      <a class="button" href="{% url 'stats:overview' %}?year={{ selected_day.year|unlocalize }}">К статистике</a>
+    {% endif %}
   </nav>
 
   {% if selectable %}
