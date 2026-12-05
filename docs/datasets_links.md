@@ -1,5 +1,8 @@
 # Источники изображений в fruits-v011 и fruits-v012
 
+Датасеты
+https://drive.google.com/drive/folders/1NGybx2GQXQijF7hMF_LxMjuKUHzd1BRD?usp=sharing
+
 Список составлен по `manifest.csv` и `archive-manifest.csv` внутри
 `data/fruits-v011.zip` и `data/fruits-v012.zip`. В таблице указано число
 кадров из каждого источника во всех размеченных разделах основного
