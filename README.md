@@ -222,6 +222,9 @@ uv run --locked python src/manage.py test
 
 ---
 
+Модель обучалась на ноутбуке **HONOR MagicBook X16 2026 (BRG-X)**
+с процессором **Intel Core Ultra 5 125H** и **24 ГБ оперативной памяти**.
+
 <div align="center">
 
 **Pylemos · От фотографии к истории перекусов**
