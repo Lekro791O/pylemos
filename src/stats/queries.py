@@ -34,10 +34,7 @@ def confirmed_days(
     analysis = DiaryEntry._meta.get_field("analysis_result").name
     pk = DiaryEntry._meta.pk.name
     entries = DiaryEntry.objects.for_owner(owner).confirmed().with_local_day()
-    if start is not None:
-        entries = entries.filter(local_day__gte=start)
-    if end is not None:
-        entries = entries.filter(local_day__lte=end)
+    entries = entries.in_local_days(start, end)
     if exclude is not None:
         entries = entries.exclude(**{pk: exclude.pk})
     counts = {

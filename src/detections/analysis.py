@@ -3,6 +3,7 @@
 from dataclasses import asdict, replace
 from decimal import Decimal, ROUND_HALF_UP
 from math import isfinite
+from pathlib import Path
 from typing import BinaryIO, cast
 
 from django.core.files.uploadedfile import UploadedFile
@@ -14,11 +15,10 @@ from .nutrition import MAX_MASS, MIN_MASS
 
 
 MODEL_UNAVAILABLE = "Распознавание пока недоступно"
-MASS_UNAVAILABLE = "Масса не определена"
 
 
 def analyze_photo(
-    photo: UploadedFile, confidence_threshold: float
+    photo: UploadedFile, confidence_threshold: float, weights: Path | str
 ) -> models.AnalysisResult:
     """Запустить анализ проверенного файла и оставить его готовым к записи."""
     photo.seek(0)
@@ -26,6 +26,7 @@ def analyze_photo(
         result = models.analyze_image(
             cast(BinaryIO, photo.file),
             confidence_threshold=confidence_threshold,
+            weights=weights,
         )
         return replace(
             result,
@@ -35,6 +36,10 @@ def analyze_photo(
                 for item in result.detections
                 if result.status == "ok"
                 and item.class_name in FRUITS
+                and (
+                    not result.supported_classes
+                    or item.class_name in result.supported_classes
+                )
                 and confidence_threshold <= item.confidence <= 1
             ),
         )

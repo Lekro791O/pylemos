@@ -1,0 +1,11 @@
+{{ form.non_field_errors }}
+{% for field in form %}
+  <div class="account-field">
+    {{ field.label_tag }}
+    {{ field }}
+    {{ field.errors }}
+  </div>
+{% endfor %}
+{% if form.fields %}
+  <button type="submit" class="button" name="intent" value="refresh" data-refresh-nutrition>Обновить КБЖУ</button>
+{% endif %}

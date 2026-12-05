@@ -1,0 +1,13 @@
+<nav class="diary-pagination" aria-label="{{ label }}" data-diary-navigation>
+  {% if page_obj.has_previous %}
+    <a class="button" href="{% querystring page=page_obj.previous_page_number %}"
+       rel="prev" aria-label="Назад, предыдущая страница дневника">← Назад</a>
+  {% endif %}
+  <span class="diary-page-number" aria-current="page">
+    Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}
+  </span>
+  {% if page_obj.has_next %}
+    <a class="button" href="{% querystring page=page_obj.next_page_number %}"
+       rel="next" aria-label="Вперёд, следующая страница дневника">Вперёд →</a>
+  {% endif %}
+</nav>

@@ -1,9 +1,9 @@
 {% load static %}
 <li{% if selectable %} class="selectable-snack"{% endif %}>
-  <a class="snack-card{% if not snack.photo %} personal-card{% endif %}" href="{% if demo %}{% url 'detections:demo_snack_detail' snack.id %}{% else %}{% url 'detections:snack_detail' snack.id %}{% endif %}{% if period == 'today' %}?period=today{% endif %}"
+  <a class="snack-card{% if not snack.photo %} personal-card{% endif %}" href="{% if demo %}{% url 'detections:demo_snack_detail' snack.id %}{% else %}{% url 'detections:snack_detail' snack.id %}{% endif %}{{ return_query }}"
      aria-label="{{ snack.title }}, {{ snack.day|date:'d.m.Y' }}, {{ snack.time|time:'H:i' }}{% if demo %}. Пример перекуса{% endif %}">
     {% if snack.photo %}
-      <img class="snack-photo" src="{% if demo %}{% static snack.photo %}{% else %}{% url 'detections:snack_photo' snack.id %}{% endif %}" alt="" loading="lazy">
+      <img class="snack-photo" src="{% if demo %}{% static snack.photo %}{% else %}{% url 'detections:snack_thumbnail' snack.id %}{% endif %}" alt="" loading="lazy">
     {% endif %}
     <div class="snack-info">
       <time datetime="{{ snack.day|date:'Y-m-d' }}T{{ snack.time|time:'H:i' }}">{{ snack.time|time:"H:i" }}</time>
@@ -22,7 +22,7 @@
   </a>
   {% if selectable %}
     <label class="snack-select">
-      <input type="checkbox" name="ids" value="{{ snack.pk }}" form="diary-export">
+      <input type="checkbox" name="ids" value="{{ snack.pk }}" form="diary-export" autocomplete="off">
       <span class="sr-only">Выбрать {{ snack.title }}, {{ snack.day|date:"d.m.Y" }}, {{ snack.time|time:"H:i" }}</span>
     </label>
   {% endif %}

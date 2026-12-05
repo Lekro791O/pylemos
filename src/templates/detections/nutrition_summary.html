@@ -1,16 +1,16 @@
 <section class="nutrition-summary" aria-labelledby="nutrition-title">
   <h3 id="nutrition-title">КБЖУ</h3>
   <p>{{ snack.get_nutrition_mode_display }}</p>
-  {% if snack.mass_grams %}
-    <p>Масса перекуса {{ snack.mass_grams }} г{% if snack.analysis_result %} · {% if snack.fruit_masses %}оценка модели{% else %}ручной ввод{% endif %}{% endif %}</p>
-  {% elif nutrition.status == "partial" %}
-    <p>Общая масса не определена</p>
+  {% if snack.mass_grams is not None %}
+    <p>Масса перекуса {{ snack.mass_grams }} г{% if snack.mass_source_label %} · {{ snack.mass_source_label }}{% endif %}</p>
   {% else %}
     <p>Масса не определена</p>
   {% endif %}
   {% if nutrition.totals %}
     {% if nutrition.status == "partial" %}
       <p class="nutrition-coverage">Частичный итог{% if nutrition.accounted_mass_grams %} за {{ nutrition.accounted_mass_grams }} г{% endif %}</p>
+    {% else %}
+      <p class="nutrition-coverage">Полный итог</p>
     {% endif %}
     <dl class="nutrition-values">
       <div><dt>Энергия</dt><dd>{{ nutrition.totals.energy_kcal }} ккал</dd></div>
@@ -31,7 +31,7 @@
       {% for fruit in nutrition.fruits %}
         <li>
           {% if fruit.reference_url %}<a href="{{ fruit.reference_url }}">{{ fruit.name }}</a>{% else %}{{ fruit.name }}{% endif %}
-          {% if fruit.mass_grams is not None %}· {{ fruit.mass_grams }} г{% if fruit.partial_mass %} (часть порции){% endif %}{% else %}· масса неизвестна{% endif %}
+          {% if fruit.mass_grams is not None %}· {{ fruit.mass_grams }} г{% if fruit.mass_source_label %} · {{ fruit.mass_source_label }}{% endif %}{% if fruit.partial_mass %} (часть порции){% endif %}{% else %}· масса неизвестна{% endif %}
         </li>
       {% endfor %}
     </ul>

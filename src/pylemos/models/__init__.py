@@ -9,13 +9,14 @@ from .inference import (
     DEFAULT_CONFIDENCE_THRESHOLD,
     AnalysisResult,
     Detection,
+    ImageDecodeError,
     ModelNutrition,
     analyze_image,
 )
 from .annotation import annotate_image
 
 __all__ = (
-    "AnalysisResult", "Detection", "ModelNutrition", "analyze_image",
+    "AnalysisResult", "Detection", "ImageDecodeError", "ModelNutrition", "analyze_image",
     "annotate_image",
     "DEFAULT_CONFIDENCE_THRESHOLD",
 )

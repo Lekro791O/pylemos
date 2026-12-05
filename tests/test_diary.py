@@ -1,15 +1,18 @@
 """Проверки аккаунтов, доступа к дневнику и валидации фото."""
 
+from __future__ import annotations
+
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 from PIL import Image
 
@@ -18,10 +21,32 @@ from detections.models import DiaryEntry
 from pylemos.models import AnalysisResult, Detection
 
 
+if TYPE_CHECKING:
+    from django.test.client import _MonkeyPatchedWSGIResponse
+
+
 def image_bytes(format_name: str) -> bytes:
     output = BytesIO()
     Image.new("RGB", (8, 8), "gold").save(output, format_name)
     return output.getvalue()
+
+
+def analyze_and_save(
+    client: Client, data: dict[str, object]
+) -> _MonkeyPatchedWSGIResponse:
+    url = reverse("detections:analyze")
+    preview = client.post(url, data, HTTP_ACCEPT="application/json")
+    if preview.status_code != 200:
+        return preview
+    result = preview.json()
+    return client.post(
+        url,
+        {
+            "intent": "save",
+            "draft_id": result["draft_id"],
+            "revision": result["revision"],
+        },
+    )
 
 
 class DiaryTests(TestCase):
@@ -95,7 +120,6 @@ class DiaryTests(TestCase):
         users = get_user_model()
         owner = users.objects.create_user(username="owner")
         reader = users.objects.create_user(username="reader")
-        analyze = reverse("detections:analyze")
         history = reverse("detections:history")
         self.client.force_login(owner)
         self.assertContains(self.client.get(history), "перекусов пока нет")
@@ -105,10 +129,9 @@ class DiaryTests(TestCase):
                 "ok", (Detection(fruit, 0.9, (0, 0, 2, 2)),)
             )
             with patch("pylemos.models.analyze_image", return_value=result):
-                response = self.client.post(
-                    analyze,
+                response = analyze_and_save(
+                    self.client,
                     {
-                        "intent": "save",
                         "mass_grams": mass,
                         "fruits": ["pear", "orange"],
                         "photo": SimpleUploadedFile(
@@ -133,6 +156,7 @@ class DiaryTests(TestCase):
         apple = entries.get(title="Яблоко")
         detail = reverse("detections:snack_detail", args=[apple.pk])
         photo = reverse("detections:snack_photo", args=[apple.pk])
+        thumbnail = reverse("detections:snack_thumbnail", args=[apple.pk])
         annotation = reverse("detections:snack_annotation", args=[apple.pk])
         delete = reverse("detections:snack_delete", args=[apple.pk])
         raw_photo = f"/media/{apple.photo.name}"
@@ -145,7 +169,7 @@ class DiaryTests(TestCase):
             self.assertContains(response, 'class="snacks"', count=2)
             self.assertContains(response, "Состав определён моделью", count=3)
             self.assertContains(
-                self.client.get(f"{history}?period=today"), photo
+                self.client.get(f"{history}?period=today"), thumbnail
             )
             DiaryEntry.objects.create(
                 owner=owner,
@@ -181,10 +205,9 @@ class DiaryTests(TestCase):
             "ok", (Detection("orange", 0.9, (0, 0, 2, 2)),)
         )
         with patch("pylemos.models.analyze_image", return_value=result):
-            response = self.client.post(
-                analyze,
+            response = analyze_and_save(
+                self.client,
                 {
-                    "intent": "save",
                     "photo": SimpleUploadedFile(
                         "photo.jpg", image_bytes("JPEG")
                     ),
@@ -198,6 +221,7 @@ class DiaryTests(TestCase):
             detail,
             photo,
             annotation,
+            thumbnail,
             delete,
             raw_photo,
             f"/media/{apple.annotation.name}",
@@ -222,6 +246,7 @@ class DiaryTests(TestCase):
         self.assertEqual(self.client.get(photo).status_code, 404)
         self.assertFalse((self.media / apple.photo.name).exists())
         self.assertFalse((self.media / apple.annotation.name).exists())
+        self.assertFalse((self.media / apple.thumbnail.name).exists())
 
     def test_upload_checks_bytes_and_does_not_create_entries(self) -> None:
         analyze = reverse("detections:analyze")
@@ -277,7 +302,11 @@ class DiaryTests(TestCase):
             if status == 400:
                 with self.subTest(submission=label):
                     response = self.client.post(
-                        analyze, submission(name, data, "apple")
+                        analyze,
+                        {
+                            **submission(name, data, "apple"),
+                            "intent": "analyze",
+                        },
                     )
                     self.assertEqual(response.status_code, 400)
         self.assertFalse(DiaryEntry.objects.exists())
@@ -296,7 +325,6 @@ class DiaryTests(TestCase):
                 response = self.client.post(
                     analyze,
                     {
-                        "intent": "save",
                         "photo": SimpleUploadedFile(
                             "photo", image_bytes("PNG")
                         ),
@@ -309,6 +337,10 @@ class DiaryTests(TestCase):
                     response, "PYLEMOS_MODEL_WEIGHTS", status_code=503
                 )
         with (
+            patch(
+                "detections.views.resolve_weights",
+                return_value=Path("detector.pt"),
+            ),
             patch.dict("os.environ", {"PYLEMOS_MODEL_WEIGHTS": "detector.pt"}),
             patch("pylemos.models.yolo.load_detector") as load,
             self.assertLogs("pylemos.models.yolo", level="ERROR"),
@@ -317,7 +349,6 @@ class DiaryTests(TestCase):
             response = self.client.post(
                 analyze,
                 {
-                    "intent": "save",
                     "photo": SimpleUploadedFile("photo", image_bytes("PNG")),
                 },
             )

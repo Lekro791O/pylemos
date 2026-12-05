@@ -13,7 +13,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 env = Env()
 env.read_env(BASE_DIR.parent / ".env")
 
-DEBUG = env.bool("DJANGO_DEBUG", default=True)
+PUBLIC = env.bool("DJANGO_PUBLIC", default=False)
+DEBUG = not PUBLIC and env.bool("DJANGO_DEBUG", default=True)
 SECRET_KEY = (
     env.str("DJANGO_SECRET_KEY", default="django-insecure-pylemos-local")
     if DEBUG
@@ -22,6 +23,27 @@ SECRET_KEY = (
 ALLOWED_HOSTS = env.list(
     "DJANGO_ALLOWED_HOSTS", default=[] if DEBUG else ["127.0.0.1"]
 )
+
+TRUST_PROXY_HEADERS = PUBLIC and env.bool(
+    "DJANGO_TRUST_PROXY_HEADERS", default=False
+)
+if PUBLIC:
+    ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS")
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = env.int("DJANGO_HSTS_SECONDS", default=31536000)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = env.bool(
+        "DJANGO_HSTS_INCLUDE_SUBDOMAINS", default=False
+    )
+    SECURE_HSTS_PRELOAD = env.bool("DJANGO_HSTS_PRELOAD", default=False)
+    CSRF_TRUSTED_ORIGINS: list[str] = env.list(
+        "DJANGO_CSRF_TRUSTED_ORIGINS", default=[]
+    )
+    if TRUST_PROXY_HEADERS:
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+GUEST_ANALYSIS_LIMIT = env.int("PYLEMOS_GUEST_ANALYSIS_LIMIT", default=10)
 
 INSTALLED_APPS = [
     "django.contrib.admin",

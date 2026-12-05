@@ -73,5 +73,8 @@
           <p>Добавьте первый фруктовый перекус дня.</p>
         </div>
       {% endif %}
+      {% if not demo and today_snacks %}
+        <a class="button page-action" href="{% url 'detections:history' %}?date={{ current_day|date:'Y-m-d' }}">Дневник за сегодня</a>
+      {% endif %}
     </section>
 {% endblock %}

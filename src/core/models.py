@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from solo.models import SingletonModel
@@ -19,7 +21,7 @@ class SiteSettings(SingletonModel):
         "Вводить массу вручную",
         default=True,
         help_text=(
-            "Если выключено, сайт использует оценку модели при её наличии."
+            "Для новых обработок. Если выключено, используется оценка модели."
         ),
     )
     nutrition_mode: models.CharField[str, str] = models.CharField(
@@ -28,7 +30,7 @@ class SiteSettings(SingletonModel):
         choices=NutritionMode,
         default=NutritionMode.REFERENCE,
         help_text=(
-            "Применяется к новым записям. В режиме модели расчёт появится,"
+            "Применяется к новым обработкам. В режиме модели расчёт появится,"
             " когда подключённая модель сможет возвращать КБЖУ."
         ),
     )
@@ -38,6 +40,18 @@ class SiteSettings(SingletonModel):
         default=DEFAULT_CONFIDENCE_THRESHOLD,
         validators=[MinValueValidator(0), MaxValueValidator(1)],
         help_text="От 0 до 1. Применяется при новых обработках фото.",
+    )
+
+    model_weights: models.CharField[str, str] = models.CharField(
+        "Локальные веса модели",
+        max_length=500,
+        blank=True,
+        default="",
+        help_text="Для новых обработок. Файл в корне проекта или artifacts/.",
+    )
+
+    active_weights: models.JSONField[dict[str, Any], dict[str, Any]] = (
+        models.JSONField(default=dict, blank=True, editable=False)
     )
 
     class Meta:

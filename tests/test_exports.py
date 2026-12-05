@@ -1,16 +1,25 @@
 """Проверки JSON, CSV и изоляции записей владельцев."""
 
 import csv
+import json
+from collections.abc import Iterator
+from typing import cast
 from datetime import datetime, timezone as utc_timezone
 from decimal import Decimal
 from io import StringIO
 
 from django.contrib.auth import get_user_model
+from django.http import StreamingHttpResponse
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
 from detections.models import CompositionSource, DiaryEntry
+
+
+def download_bytes(response: object) -> bytes:
+    assert isinstance(response, StreamingHttpResponse)
+    return b"".join(cast(Iterator[bytes], response.streaming_content))
 
 
 class ExportTests(TestCase):
@@ -49,7 +58,7 @@ class ExportTests(TestCase):
             'filename="pylemos-diary.json"', single["Content-Disposition"]
         )
         self.assertIn("private", single["Cache-Control"])
-        payload = single.json()
+        payload = json.loads(download_bytes(single))
         self.assertIn(
             "USDA FoodData Central", payload["nutrition_reference"]["name"]
         )
@@ -78,7 +87,7 @@ class ExportTests(TestCase):
         selection = self.client.post(
             self.export, {"ids": [self.other_own.pk, self.other_own.pk]}
         )
-        entries = selection.json()["entries"]
+        entries = json.loads(download_bytes(selection))["entries"]
         self.assertEqual([entry["title"] for entry in entries], ["Второй"])
         entry = entries[0]
         self.assertIsNone(entry["mass_grams"])
@@ -88,7 +97,9 @@ class ExportTests(TestCase):
         self.assertEqual(entry["nutrition"]["not_counted"], ["Яблоко"])
         self.assertEqual(entry["nutrition"]["totals"]["energy_kcal"], 57)
 
-        all_entries = self.client.get(self.export).json()["entries"]
+        all_entries = json.loads(download_bytes(self.client.get(self.export)))[
+            "entries"
+        ]
         self.assertCountEqual(
             [entry["title"] for entry in all_entries], ["Первый", "Второй"]
         )
@@ -120,6 +131,64 @@ class ExportTests(TestCase):
         self.assertEqual(self.client.get(self.export).status_code, 302)
         self.assertEqual(self.client.get(foreign_export).status_code, 302)
 
+    def test_selected_and_entire_exports_from_filtered_second_page(
+        self,
+    ) -> None:
+        day = self.own.recorded_at
+        entries = DiaryEntry.objects.bulk_create(
+            DiaryEntry(
+                owner=self.own.owner,
+                title=f"Перекус {index}",
+                recorded_at=day,
+            )
+            for index in range(22)
+        )
+        self.other_own.recorded_at = day.replace(day=1)
+        self.other_own.save(update_fields=["recorded_at"])
+        page = self.client.get(
+            reverse("detections:history"),
+            {"date": self.own.day.isoformat(), "page": "2"},
+        )
+        self.assertEqual(
+            list(page.context["snacks"]),
+            [entries[1], entries[0], self.own],
+        )
+        selected = [entries[1], self.own]
+        for export_format, url in (
+            ("json", self.export),
+            ("csv", reverse("detections:diary_export_csv")),
+        ):
+            with self.subTest(export_format=export_format):
+                ids = [entry.pk for entry in selected]
+                result = self.client.post(url, {"ids": ids})
+                entire = self.client.get(url)
+                for response, expected in (
+                    (result, selected),
+                    (entire, [*reversed(entries), self.own, self.other_own]),
+                ):
+                    self.assertEqual(response.status_code, 200)
+                    if export_format == "csv":
+                        rows = csv.DictReader(
+                            StringIO(
+                                download_bytes(response).decode("utf-8-sig")
+                            )
+                        )
+                        titles = [row["Название"] for row in rows]
+                    else:
+                        titles = [
+                            row["title"]
+                            for row in json.loads(download_bytes(response))[
+                                "entries"
+                            ]
+                        ]
+                    self.assertEqual(
+                        titles, [entry.title for entry in expected]
+                    )
+                ids.append(self.foreign.pk)
+                self.assertEqual(
+                    self.client.post(url, {"ids": ids}).status_code, 404
+                )
+
     def test_csv_single_selection_and_entire_diary(self) -> None:
         single_url = reverse("detections:snack_export_csv", args=[self.own.pk])
         csv_url = reverse("detections:diary_export_csv")
@@ -136,11 +205,10 @@ class ExportTests(TestCase):
                 self.assertIn(
                     "pylemos-diary.csv", response["Content-Disposition"]
                 )
-                self.assertTrue(response.content.startswith(b"\xef\xbb\xbf"))
+                content = download_bytes(response)
+                self.assertTrue(content.startswith(b"\xef\xbb\xbf"))
                 rows = list(
-                    csv.DictReader(
-                        StringIO(response.content.decode("utf-8-sig"))
-                    )
+                    csv.DictReader(StringIO(content.decode("utf-8-sig")))
                 )
                 self.assertCountEqual(
                     [row["Название"] for row in rows], titles
@@ -205,7 +273,7 @@ class ExportTests(TestCase):
                 "unaccounted_fruits": [],
             },
         )
-        payload = self.client.get(self.export).json()
+        payload = json.loads(download_bytes(self.client.get(self.export)))
         self.assertIsNotNone(payload["nutrition_reference"])
         entries = {
             entry["title"]: entry["nutrition"] for entry in payload["entries"]
@@ -226,7 +294,7 @@ class ExportTests(TestCase):
         rows = {
             row["Название"]: row
             for row in csv.DictReader(
-                StringIO(csv_export.content.decode("utf-8-sig"))
+                StringIO(download_bytes(csv_export).decode("utf-8-sig"))
             )
         }
         unknown_csv = rows["Без оценки"]

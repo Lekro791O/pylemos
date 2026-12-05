@@ -7,7 +7,7 @@
   {% if demo %}
     <p class="demo-label">Демонстрационный дневник.{% if not user.is_authenticated %} <a href="{% url 'detections:login' %}">Войти в личный дневник</a>{% elif preview_suffix %} <a href="{{ history_url }}">Открыть личный дневник</a>{% endif %}</p>
   {% endif %}
-  <nav class="period-switch" aria-label="Период дневника">
+  <nav class="period-switch" aria-label="Период дневника" data-diary-navigation>
     <a class="button" href="{{ history_url }}{{ preview_suffix }}"
        {% if period == "all" %}aria-current="true"{% endif %}>Все дни</a>
     <a class="button" href="{{ history_url }}?period=today{% if preview_suffix %}&amp;preview=empty{% endif %}"
@@ -21,19 +21,28 @@
   </nav>
 
   {% if selectable %}
-    <form class="period-switch export-actions" id="diary-export" method="post" action="{% url 'detections:diary_export' %}">
+    {% if snacks %}
+      <p class="export-scope" id="export-scope">Отметьте записи флажками на этой странице. При переходе на другую страницу или смене периода выбор сбрасывается. Весь дневник выгружается за все дни.</p>
+    {% endif %}
+    <form class="period-switch export-actions" id="diary-export" method="post" autocomplete="off" action="{% url 'detections:diary_export' %}">
       {% csrf_token %}
       <a class="button" href="{% url 'detections:diary_export' %}">Весь дневник · JSON</a>
       <a class="button" href="{% url 'detections:diary_export_csv' %}">Весь дневник · CSV</a>
       {% if snacks %}
-        <button class="button" type="submit">Выбранные записи · JSON</button>
-        <button class="button" type="submit" formaction="{% url 'detections:diary_export_csv' %}">Выбранные записи · CSV</button>
+        <button class="button" type="submit" aria-describedby="export-scope">Выбранные записи · JSON</button>
+        <button class="button" type="submit" aria-describedby="export-scope" formaction="{% url 'detections:diary_export_csv' %}">Выбранные записи · CSV</button>
       {% endif %}
     </form>
-    <p id="export-message" class="upload-error" role="alert"></p>
-    {% if snacks %}<script src="{% static 'detections/js/history.js' %}" defer></script>{% endif %}
+    {% if snacks %}
+      <p id="export-count" class="export-count" role="status"></p>
+      <p id="export-message" class="upload-error" role="alert"></p>
+      <script src="{% static 'detections/js/history.js' %}" defer></script>
+    {% endif %}
   {% endif %}
 
+  {% if snacks %}
+    {% include "detections/history_pagination.html" with label="Страницы дневника перед списком" %}
+  {% endif %}
   {% regroup snacks by day as days %}
   {% for day in days %}
     <section class="snacks" aria-labelledby="day-{{ forloop.counter }}">
@@ -51,4 +60,7 @@
     </div>
     <a class="button button-primary page-action" href="{% url 'detections:analyze' %}{{ preview_suffix }}">Добавить перекус</a>
   {% endfor %}
+  {% if snacks %}
+    {% include "detections/history_pagination.html" with label="Страницы дневника после списка" %}
+  {% endif %}
 {% endblock %}

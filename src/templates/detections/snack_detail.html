@@ -8,7 +8,7 @@
       {% csrf_token %}
       <p>Запись «{{ snack.title }}» и её фото будут удалены из дневника.</p>
       <div class="period-switch confirm-actions">
-        <a class="button" href="{% url 'detections:snack_detail' snack.id %}">Отмена</a>
+        <a class="button" href="{% url 'detections:snack_detail' snack.id %}{{ return_query }}">Отмена</a>
         <button class="button button-danger" type="submit">Удалить перекус</button>
       </div>
     </form>
@@ -49,11 +49,11 @@
     </div>
   </article>
   <div class="period-switch page-action">
-    <a class="button" href="{% url 'detections:history' %}{% if request.GET.period == 'today' %}?period=today{% endif %}">Вернуться в дневник</a>
+    <a class="button" href="{% url 'detections:history' %}{{ return_query }}">Вернуться в дневник</a>
     {% if not demo %}
       <a class="button" href="{% url 'detections:snack_export' snack.pk %}">Скачать JSON</a>
       <a class="button" href="{% url 'detections:snack_export_csv' snack.pk %}">Скачать CSV</a>
-      <a class="button button-danger" href="{% url 'detections:snack_delete' snack.id %}">Удалить перекус</a>
+      <a class="button button-danger" href="{% url 'detections:snack_delete' snack.id %}{{ return_query }}">Удалить перекус</a>
     {% endif %}
   </div>
   {% endif %}

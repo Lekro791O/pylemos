@@ -444,6 +444,25 @@ time {
     margin-bottom: 20px;
 }
 
+.diary-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-block: 20px;
+}
+
+.diary-pagination .button, .diary-page-number {
+    background: var(--background);
+}
+
+.diary-page-number {
+    padding: 8px 12px;
+    border: 1px solid var(--amber);
+    color: var(--amber);
+    overflow-wrap: anywhere;
+}
+
 .upload-zone {
     display: grid;
     justify-items: center;
@@ -573,6 +592,7 @@ time {
 
 .recognition-status { color: var(--amber); }
 .snack-form { display: grid; gap: 12px; margin-top: 16px; }
+[data-mass-fields]:not(:empty) { display: grid; gap: 12px; }
 .button:disabled { opacity: .6; cursor: wait; }
 .button-danger {
     color: #ffc3a0;
@@ -580,15 +600,19 @@ time {
     background: #2c1b18;
 }
 .confirm-actions { margin-bottom: 0; }
+.export-scope { margin-bottom: 10px; color: var(--muted); }
+.export-count { color: var(--amber); }
 .export-actions button { background: transparent; }
 .selectable-snack {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: stretch;
-    border: 1px solid var(--line);
+    border: 1px solid #555750;
+    background: var(--background);
 }
 .selectable-snack .snack-card { border: 0; }
-.selectable-snack:hover, .selectable-snack:focus-within { border-color: var(--amber); }
+.selectable-snack:hover, .selectable-snack:focus-within,
+.selectable-snack:has(input:checked) { border-color: var(--amber); }
 .snack-select {
     display: grid;
     place-items: center;

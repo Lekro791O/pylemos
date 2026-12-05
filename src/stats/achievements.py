@@ -8,6 +8,9 @@ from detections.fruits import FRUITS
 
 from .queries import DaySummary, monday
 
+BASKET_TARGET = 25
+RETURN_GAP_DAYS = 7
+
 
 @dataclass(frozen=True)
 class Achievement:
@@ -21,6 +24,7 @@ class Achievement:
     reaction: str
     weekly: bool = False
     completed_weeks: tuple[date, ...] = ()
+    progress_unit: str = ""
 
 
 def achievements(days: list[DaySummary], today: date) -> list[Achievement]:
@@ -30,7 +34,22 @@ def achievements(days: list[DaySummary], today: date) -> list[Achievement]:
     first_fruit: dict[str, date] = {}
     seen_by_week: dict[date, set[str]] = defaultdict(set)
     completed: dict[int, dict[date, date]] = {3: {}, 4: {}}
+    fruit_total = 0
+    basket_opened = None
+    return_opened = None
+    previous_day = None
     for day in ordered:
+        fruit_total += sum(day.counts.values())
+        if basket_opened is None and fruit_total >= BASKET_TARGET:
+            basket_opened = day.day
+        # День прошлого перекуса и день возвращения не входят в перерыв.
+        if (
+            return_opened is None
+            and previous_day is not None
+            and (day.day - previous_day).days - 1 >= RETURN_GAP_DAYS
+        ):
+            return_opened = day.day
+        previous_day = day.day
         week = monday(day.day)
         for fruit, count in day.counts.items():
             if count:
@@ -112,4 +131,29 @@ def achievements(days: list[DaySummary], today: date) -> list[Achievement]:
                 f"В дневнике уже {target} разных дней с перекусами.",
             )
         )
+    cards.extend(
+        (
+            Achievement(
+                "full-basket",
+                "full-basket",
+                "Полная корзина",
+                "Сохрани перекусы с 25 распознанными фруктами.",
+                min(fruit_total, BASKET_TARGET),
+                BASKET_TARGET,
+                basket_opened,
+                "Корзина полна! В дневнике уже 25 распознанных фруктов.",
+                progress_unit="фруктов",
+            ),
+            Achievement(
+                "welcome-back",
+                "welcome-back",
+                "С возвращением",
+                "Сохрани перекус с фруктом после семи полных дней перерыва.",
+                int(return_opened is not None),
+                1,
+                return_opened,
+                "С возвращением! В дневнике снова появился фруктовый перекус.",
+            ),
+        )
+    )
     return cards

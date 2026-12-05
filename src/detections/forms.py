@@ -3,33 +3,33 @@
 from dataclasses import asdict
 from decimal import Decimal
 from typing import Any
-from uuid import uuid4
 
 from django import forms
-from django.contrib.auth.models import AbstractBaseUser
 from django.core.exceptions import ValidationError
-from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import UploadedFile
-from django.db import transaction
 from PIL import Image, UnidentifiedImageError
 
-from core.models import NutritionMode
+from core.models import NutritionMode, SiteSettings
 from pylemos.models import AnalysisResult
-from stats.reactions import record_reactions
 
 from .analysis import (
-    annotate_photo,
     estimate_masses,
     model_nutrition_data,
     recognized_fruits,
 )
 from .fruits import FRUITS
-from .models import CompositionSource, DiaryEntry
-from .nutrition import MAX_MASS, MIN_MASS, SOURCE_NAME
+from .models import CompositionSource, DiaryEntry, MassSource
+from .nutrition import MAX_MASS, MIN_MASS, SOURCE_NAME, snapshot_nutrition
 
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
 MAX_PHOTO_PIXELS = 25_000_000
 PHOTO_EXTENSIONS = {"JPEG": ".jpg", "PNG": ".png"}
+FRUIT_MASS_LABELS = {
+    "apple": "Яблоки, всего, г",
+    "banana": "Бананы, всего, г",
+    "pear": "Груши, всего, г",
+    "orange": "Апельсины, всего, г",
+}
 
 
 class PhotoForm(forms.Form):
@@ -70,53 +70,90 @@ class PhotoForm(forms.Form):
         return photo
 
 
-class SnackForm(PhotoForm):
-    mass_grams = forms.DecimalField(
-        label="Общая масса съедобной части, г (необязательно)",
-        required=False,
-        min_value=MIN_MASS,
-        max_value=MAX_MASS,
-        max_digits=5,
-        decimal_places=1,
-        widget=forms.NumberInput(attrs={"inputmode": "decimal"}),
-        error_messages={
-            "invalid": "Введите массу числом в граммах.",
-            "min_value": "Масса должна быть не меньше 0,1 г.",
-            "max_value": "Масса должна быть не больше 5000 г.",
-            "max_digits": "Введите массу с точностью до 0,1 г.",
-            "max_decimal_places": "Введите массу с точностью до 0,1 г.",
-        },
-    )
+class SnackForm(forms.Form):
+    """Проверить порцию в зависимости от состава подтверждённых детекций."""
 
     def __init__(
-        self, *args: Any, manual_mass: bool = True, **kwargs: Any
-    ) -> None:
-        super().__init__(*args, **kwargs)
-        self.manual_mass = manual_mass
-        if not manual_mass:
-            self.fields.pop("mass_grams")
-
-    def save(
         self,
-        owner: AbstractBaseUser,
-        result: AnalysisResult,
+        data: Any,
         *,
-        nutrition_mode: str,
-    ) -> DiaryEntry:
-        """Сохранить проверенные данные и убрать фото при сбое записи."""
-        if result.status != "ok":
-            raise ValueError("Сохранение требует успешного анализа фото.")
-        photo = self.cleaned_data["photo"]
-        annotation = annotate_photo(photo, result)
-        fruits = recognized_fruits(result)
-        masses, partial_fruits = (
-            ({}, []) if self.manual_mass else estimate_masses(result, fruits)
+        result: AnalysisResult,
+        site: SiteSettings,
+    ) -> None:
+        super().__init__(data)
+        self.result = result
+        self.site = site
+        self.fruits = recognized_fruits(result)
+        if not site.manual_mass_enabled:
+            return
+        if len(self.fruits) <= 1:
+            self.fields["mass_grams"] = self.mass_field(
+                "Общая масса съедобной части, г (необязательно)"
+            )
+        else:
+            for fruit in self.fruits:
+                self.fields[f"mass_{fruit}"] = self.mass_field(
+                    FRUIT_MASS_LABELS[fruit]
+                )
+
+    @staticmethod
+    def mass_field(label: str) -> forms.DecimalField:
+        return forms.DecimalField(
+            label=label,
+            required=False,
+            min_value=MIN_MASS,
+            max_value=MAX_MASS,
+            max_digits=5,
+            decimal_places=1,
+            widget=forms.NumberInput(attrs={"inputmode": "decimal"}),
+            error_messages={
+                "invalid": "Введите массу числом в граммах.",
+                "min_value": "Масса должна быть не меньше 0,1 г.",
+                "max_value": "Масса должна быть не больше 5000 г.",
+                "max_digits": "Введите массу с точностью до 0,1 г.",
+                "max_decimal_places": "Введите массу с точностью до 0,1 г.",
+            },
         )
-        overall = self.cleaned_data.get("mass_grams")
+
+    def clean(self) -> dict[str, Any]:
+        cleaned = self.cleaned_data
+        if self.site.manual_mass_enabled:
+            submitted = {"mass_grams", *(f"mass_{fruit}" for fruit in FRUITS)}
+            if any(
+                self.data.get(name) for name in submitted - self.fields.keys()
+            ):
+                self.add_error(None, "Укажите массу по распознанным видам.")
+            if sum(value for value in cleaned.values() if value) > MAX_MASS:
+                self.add_error(None, "Масса должна быть не больше 5000 г.")
+        return cleaned
+
+    def build_entry(self) -> DiaryEntry:
+        result, fruits = self.result, self.fruits
+        if result.status != "ok":
+            raise ValueError("Для записи требуется успешный анализ фото.")
+        manual = self.site.manual_mass_enabled
+        if manual:
+            data = (
+                self.cleaned_data if self.is_bound and self.is_valid() else {}
+            )
+            masses = {
+                fruit: data[f"mass_{fruit}"]
+                for fruit in fruits
+                if data.get(f"mass_{fruit}") is not None
+            }
+            overall = data.get("mass_grams")
+            partial_fruits: list[str] = []
+        else:
+            masses, partial_fruits = estimate_masses(result, fruits)
+            overall = None
         if masses and len(masses) == len(fruits) and not partial_fruits:
             overall = sum(masses.values(), Decimal(0))
+        source = MassSource.MANUAL if manual else MassSource.MODEL
+        fruit_sources = dict.fromkeys(masses, source.value)
+        if overall is not None and len(fruits) == 1:
+            fruit_sources[fruits[0]] = source.value
+        nutrition_mode = self.site.nutrition_mode
         snack = DiaryEntry(
-            owner=owner,
             title=", ".join(FRUITS[fruit] for fruit in fruits) or "Перекус",
             fruits=fruits,
             composition_source=CompositionSource.MODEL,
@@ -129,7 +166,10 @@ class SnackForm(PhotoForm):
                 "supported_classes": list(result.supported_classes),
             },
             mass_grams=overall,
+            mass_source=source if overall is not None else "",
             fruit_masses={fruit: str(mass) for fruit, mass in masses.items()},
+            fruit_mass_sources=fruit_sources,
+            manual_mass_enabled=manual,
             partially_weighed_fruits=partial_fruits,
             nutrition_mode=nutrition_mode,
             nutrition_reference_source=(
@@ -139,20 +179,15 @@ class SnackForm(PhotoForm):
             ),
             model_nutrition=model_nutrition_data(result),
         )
-        name = uuid4().hex
-        try:
-            snack.photo.save(
-                f"{name}{self.photo_extension}", photo, save=False
-            )
-            snack.annotation.save(
-                f"{name}.png", ContentFile(annotation), save=False
-            )
-            with transaction.atomic():
-                snack.save()
-                if fruits:
-                    record_reactions(snack)
-        except Exception:
-            snack.photo.delete(save=False)
-            snack.annotation.delete(save=False)
-            raise
+        if nutrition_mode == NutritionMode.REFERENCE:
+            snack.reference_nutrition = snapshot_nutrition(snack.nutrition)
         return snack
+
+    def valid_masses(self) -> dict[str, str]:
+        if not self.is_valid():
+            return {}
+        return {
+            name: str(value)
+            for name, value in self.cleaned_data.items()
+            if value is not None
+        }

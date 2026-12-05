@@ -6,7 +6,9 @@ import argparse
 import json
 import shutil
 import xml.etree.ElementTree as ET
+from math import isfinite
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from PIL import Image
 
@@ -47,16 +49,15 @@ def _convert_annotation(annotation_path: Path, image_path: Path) -> list[str]:
         box = object_node.find("bndbox")
         if box is None:
             raise ValueError(f"У объекта нет рамки: {annotation_path}")
-        x_min = float(box.findtext("xmin", "0"))
-        y_min = float(box.findtext("ymin", "0"))
-        x_max = float(box.findtext("xmax", "0"))
-        y_max = float(box.findtext("ymax", "0"))
-        x_min = min(max(x_min, 0), image_width)
-        x_max = min(max(x_max, 0), image_width)
-        y_min = min(max(y_min, 0), image_height)
-        y_max = min(max(y_max, 0), image_height)
-        if x_max <= x_min or y_max <= y_min:
-            raise ValueError(f"Пустая рамка объекта: {annotation_path}")
+        x_min, y_min, x_max, y_max = (
+            _coordinate(box, name, annotation_path)
+            for name in ("xmin", "ymin", "xmax", "ymax")
+        )
+        if not (
+            0 <= x_min < x_max <= image_width
+            and 0 <= y_min < y_max <= image_height
+        ):
+            raise ValueError(f"Недопустимая рамка объекта: {annotation_path}")
 
         center_x = (x_min + x_max) / (2 * image_width)
         center_y = (y_min + y_max) / (2 * image_height)
@@ -69,6 +70,16 @@ def _convert_annotation(annotation_path: Path, image_path: Path) -> list[str]:
     return rows
 
 
+def _coordinate(box: ET.Element, field: str, annotation: Path) -> float:
+    try:
+        value = float(box.findtext(field, ""))
+        if isfinite(value):
+            return value
+    except ValueError:
+        pass
+    raise ValueError(f"Некорректная координата {field}: {annotation}")
+
+
 def convert_voc_dataset(source_dir: Path, output_dir: Path) -> None:
     """Копирует фото и преобразует train/test из VOC в YOLO.
 
@@ -77,27 +88,73 @@ def convert_voc_dataset(source_dir: Path, output_dir: Path) -> None:
     """
     source_dir = source_dir.resolve()
     output_dir = output_dir.resolve()
+    if output_dir.is_relative_to(source_dir) or source_dir.is_relative_to(
+        output_dir
+    ):
+        raise ValueError(
+            "Каталоги источника и результата должны быть раздельными."
+        )
+    output_dir.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(
+        prefix=".voc-", dir=output_dir.parent
+    ) as directory:
+        staged = Path(directory) / "dataset"
+        _build_dataset(source_dir, staged, output_dir)
+        _publish_dataset(staged, output_dir)
+
+
+def _publish_dataset(staged: Path, output: Path) -> None:
+    lock = output.with_name(f".{output.name}.publish")
+    try:
+        lock.mkdir()
+    except FileExistsError as error:
+        raise ValueError(f"Набор уже публикуется: {output}") from error
+    previous = lock / "previous"
+    try:
+        if output.exists():
+            if not output.is_dir():
+                raise ValueError(f"Путь набора занят файлом: {output}")
+            output.rename(previous)
+        try:
+            staged.rename(output)
+        except OSError:
+            if previous.exists():
+                previous.rename(output)
+            raise
+        if previous.exists():
+            shutil.rmtree(previous)
+    finally:
+        if not previous.exists():
+            lock.rmdir()
+
+
+def _build_dataset(source_dir: Path, staged: Path, output_dir: Path) -> None:
     for source_split, output_split in SOURCE_SPLITS.items():
         image_dir = source_dir / source_split
         if not image_dir.is_dir():
             raise FileNotFoundError(f"Нет папки выборки: {image_dir}")
-        output_images = output_dir / "images" / output_split
-        output_labels = output_dir / "labels" / output_split
+        output_images = staged / "images" / output_split
+        output_labels = staged / "labels" / output_split
         output_images.mkdir(parents=True, exist_ok=True)
         output_labels.mkdir(parents=True, exist_ok=True)
 
         annotations = sorted(image_dir.glob("*.xml"))
         if not annotations:
             raise FileNotFoundError(f"XML-разметка не найдена: {image_dir}")
+        stems = set()
         for annotation_path in annotations:
             image_path = _find_image(annotation_path, image_dir)
+            stem = image_path.stem.casefold()
+            if stem in stems:
+                raise ValueError(f"Совпадающие имена разметки: {image_path}")
+            stems.add(stem)
             rows = _convert_annotation(annotation_path, image_path)
             output_image = output_images / image_path.name
             shutil.copy2(image_path, output_image)
             label_path = output_labels / f"{image_path.stem}.txt"
             label_path.write_text("\n".join(rows), encoding="utf-8")
 
-    yaml_path = output_dir / "data.yaml"
+    yaml_path = staged / "data.yaml"
     names = "\n".join(
         f"  {index}: {name}" for index, name in enumerate(CLASS_NAMES)
     )

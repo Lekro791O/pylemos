@@ -9,6 +9,11 @@ app_name = "detections"
 urlpatterns: list[URLPattern] = [
     path("", views.today, name="today"),
     path("analyze/", views.analyze, name="analyze"),
+    path(
+        "analyze/<uuid:draft_id>/annotation/",
+        views.draft_annotation,
+        name="draft_annotation",
+    ),
     path("history/", views.history, name="history"),
     path("history/export/", views.diary_export, name="diary_export"),
     path(
@@ -46,6 +51,11 @@ urlpatterns: list[URLPattern] = [
     ),
     path(
         "history/<int:snack_id>/photo/", views.snack_photo, name="snack_photo"
+    ),
+    path(
+        "history/<int:snack_id>/thumbnail/",
+        views.snack_thumbnail,
+        name="snack_thumbnail",
     ),
     path(
         "history/<int:snack_id>/annotation/",

@@ -1,11 +1,14 @@
 """Проверки источников КБЖУ, валидации массы и общих настроек."""
 
+import json
 from decimal import Decimal
 from tempfile import TemporaryDirectory
+from typing import cast
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.http import HttpResponse
 from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TestCase, TransactionTestCase
@@ -19,7 +22,8 @@ from pylemos.models import (
     ModelNutrition,
 )
 
-from .test_diary import image_bytes
+from .test_diary import analyze_and_save, image_bytes
+from .test_exports import download_bytes
 
 
 class NutritionTests(TestCase):
@@ -37,10 +41,9 @@ class NutritionTests(TestCase):
             "pylemos.models.analyze_image",
             return_value=result or AnalysisResult("ok"),
         ) as analyze:
-            response = self.client.post(
-                self.analyze,
+            response = analyze_and_save(
+                self.client,
                 {
-                    "intent": "save",
                     "photo": SimpleUploadedFile(
                         "snack.png", image_bytes("PNG")
                     ),
@@ -50,6 +53,81 @@ class NutritionTests(TestCase):
         self.assertEqual(response.status_code, 302)
         analyze.assert_called_once()
         return DiaryEntry.objects.latest("pk")
+
+    def preview(self, result: AnalysisResult, **data: str) -> HttpResponse:
+        with patch("pylemos.models.analyze_image", return_value=result):
+            response = self.client.post(
+                self.analyze,
+                {
+                    "photo": SimpleUploadedFile(
+                        "snack.png", image_bytes("PNG")
+                    ),
+                    **data,
+                },
+            )
+        return cast(HttpResponse, response)
+
+    def test_manual_mixture_preview_save_and_exports(self) -> None:
+        result = AnalysisResult(
+            "ok",
+            (
+                Detection("apple", 0.9, (0, 0, 2, 2)),
+                Detection("banana", 0.9, (2, 2, 4, 4)),
+            ),
+        )
+        preview = self.preview(result)
+        self.assertNotContains(preview, 'name="mass_grams"')
+        self.assertContains(preview, 'name="mass_apple"')
+        self.assertContains(preview, 'name="mass_banana"')
+        self.assertContains(preview, "Масса не определена")
+        for payload in (
+            {"mass_grams": "230"},
+            {"mass_apple": "bad"},
+            {"mass_apple": "-1"},
+            {"mass_apple": "5001"},
+            {"mass_apple": "3000", "mass_banana": "2500"},
+        ):
+            with self.subTest(payload=payload):
+                self.assertEqual(
+                    self.preview(result, **payload).status_code,
+                    400,
+                )
+        self.assertFalse(DiaryEntry.objects.exists())
+
+        partial = self.preview(result, mass_apple="150")
+        self.assertContains(partial, "78,00 ккал")
+        self.assertContains(partial, "Неучтённые фрукты — Банан")
+        masses = {"mass_apple": "150", "mass_banana": "80"}
+        complete = self.preview(result, **masses)
+        self.assertContains(complete, "149,20 ккал")
+        snack = self.save_snack(result=result, **masses)
+        self.assertEqual(snack.mass_grams, Decimal("230"))
+        self.assertEqual(snack.mass_source, "manual")
+        self.assertEqual(
+            snack.fruit_mass_sources, {"apple": "manual", "banana": "manual"}
+        )
+        self.assertTrue(snack.manual_mass_enabled)
+        detail = self.client.get(
+            reverse("detections:snack_detail", args=[snack.pk])
+        )
+        self.assertContains(detail, "Полный итог")
+        self.assertContains(detail, "149,20 ккал")
+        export = self.client.get(
+            reverse("detections:snack_export", args=[snack.pk])
+        )
+        data = json.loads(download_bytes(export))["entries"][0]
+        self.assertEqual(data["mass_source"], "manual")
+        self.assertEqual(data["nutrition"]["totals"]["energy_kcal"], 149.2)
+        self.assertEqual(
+            [fruit["mass_source"] for fruit in data["fruits"]], ["manual"] * 2
+        )
+        csv = self.client.get(
+            reverse("detections:snack_export_csv", args=[snack.pk])
+        )
+        self.assertIn(
+            "Яблоко: ручной ввод; Банан: ручной ввод",
+            download_bytes(csv).decode(),
+        )
 
     def test_complete_partial_and_unknown_reference_nutrition(self) -> None:
         settings = SiteSettings.get_solo()
@@ -115,9 +193,7 @@ class NutritionTests(TestCase):
 
         settings.manual_mass_enabled = True
         settings.save()
-        snack = self.save_snack(
-            result=AnalysisResult("ok", (apple, banana)), mass_grams="230"
-        )
+        snack = self.save_snack(result=AnalysisResult("ok", (apple, banana)))
         self.assertEqual(snack.nutrition.status, "unknown")
         self.assertIsNone(snack.nutrition.totals)
         single = self.save_snack(
@@ -142,7 +218,6 @@ class NutritionTests(TestCase):
                 response = self.client.post(
                     self.analyze,
                     {
-                        "intent": "save",
                         "mass_grams": mass,
                         "photo": SimpleUploadedFile(
                             "snack.png", image_bytes("PNG")
@@ -161,7 +236,12 @@ class NutritionTests(TestCase):
     def test_admin_mode_ignores_manual_values_and_preserves_old_records(
         self,
     ) -> None:
-        self.assertContains(self.client.get(self.analyze), 'name="mass_grams"')
+        self.assertNotContains(
+            self.client.get(self.analyze), 'name="mass_grams"'
+        )
+        self.assertContains(
+            self.preview(AnalysisResult("ok")), 'name="mass_grams"'
+        )
         previous = DiaryEntry.objects.create(
             owner=self.owner,
             title="Старая запись",
@@ -197,7 +277,9 @@ class NutritionTests(TestCase):
         self.client.force_login(self.owner)
         form_page = self.client.get(self.analyze)
         self.assertNotContains(form_page, 'name="mass_grams"')
-        self.assertContains(form_page, "Масса не определена")
+        preview = self.preview(AnalysisResult("ok"))
+        self.assertNotContains(preview, 'name="mass_grams"')
+        self.assertContains(preview, "Масса не определена")
         automatic = self.save_snack(mass_grams="185", mass_apple="-100")
         self.assertIsNone(automatic.mass_grams)
         self.assertEqual(automatic.fruit_masses, {})
@@ -231,7 +313,12 @@ class NutritionTests(TestCase):
 
         settings.nutrition_mode = NutritionMode.MODEL
         settings.save()
-        self.assertContains(self.client.get(self.analyze), 'name="mass_grams"')
+        self.assertNotContains(
+            self.client.get(self.analyze), 'name="mass_grams"'
+        )
+        self.assertContains(
+            self.preview(AnalysisResult("ok")), 'name="mass_grams"'
+        )
         self.assertContains(self.client.get(reference_url), "52,00 ккал")
         available = self.save_snack(result=result, mass_grams="100")
         self.assertEqual(available.mass_grams, Decimal("100"))
@@ -255,7 +342,9 @@ class NutritionTests(TestCase):
                 self.assertNotContains(detail, "52,00 ккал")
                 self.assertIsNone(snack.nutrition.totals)
         export = reverse("detections:snack_export", args=[available.pk])
-        nutrition = self.client.get(export).json()["entries"][0]["nutrition"]
+        nutrition = json.loads(download_bytes(self.client.get(export)))[
+            "entries"
+        ][0]["nutrition"]
         self.assertEqual(nutrition["method"], "model")
         self.assertEqual(nutrition["source"], "Модель распознавания")
         self.assertEqual(nutrition["totals"]["energy_kcal"], 71.5)

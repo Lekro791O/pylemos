@@ -12,51 +12,66 @@ const filename = preview.querySelector("figcaption");
 const error = form.querySelector(".upload-error");
 const status = form.querySelector("[data-upload-status]");
 const recognition = document.querySelector(".recognition-status");
-const estimatedMass = form.querySelector("[data-estimated-mass]");
-const nutritionStatus = form.querySelector("[data-nutrition-status]");
+const nutrition = form.querySelector("[data-nutrition-summary]");
+const massFields = form.querySelector("[data-mass-fields]");
 const summary = form.querySelector("[data-detection-summary]");
-const initialRecognition = recognition.textContent;
-const initialMass = "Масса не определена";
+const initialRecognition = "Выберите фото для анализа.";
 
 let pending;
+const draft = form.elements.draft_id;
+const revision = form.elements.revision;
 
 input.classList.add("sr-only");
 choose.hidden = false;
 check.hidden = true;
-if (save) save.disabled = true;
 
-form.addEventListener("submit", (event) => {
-    if (event.submitter === check) {
-        event.preventDefault();
-        checkPhoto();
-    }
+massFields?.addEventListener("input", () => {
+    if (save) save.disabled = true;
 });
 
-async function checkPhoto() {
+form.addEventListener("submit", (event) => {
+    const intent = event.submitter?.value;
+    if (intent === "save") {
+        input.disabled = true;
+        return;
+    }
+    event.preventDefault();
+    checkPhoto(intent === "refresh" || (!intent && !!draft.value));
+});
+
+async function checkPhoto(refresh = false) {
     const [file] = input.files;
     pending?.abort();
     const controller = new AbortController();
     pending = controller;
-    preview.hidden = true;
-    photo.removeAttribute("src");
-    summary.replaceChildren();
-    check.hidden = true;
-    error.textContent = "";
-    recognition.textContent = initialRecognition;
-    estimatedMass.textContent = initialMass;
-    nutritionStatus.textContent = "";
-    input.removeAttribute("aria-invalid");
-    status.textContent = file ? "Проверяем фото…" : "";
-    if (save) {
-        save.disabled = true;
-    }
-    if (!file) {
-        return;
-    }
-
     const body = new FormData();
+    const fields = refresh ? massFields.querySelectorAll("input") : [];
+    if (refresh) {
+        body.set("intent", "refresh");
+        body.set("draft_id", draft.value);
+        for (const field of fields) {
+            body.set(field.name, field.value);
+            field.readOnly = true;
+        }
+    } else {
+        draft.value = "";
+        revision.value = "";
+        massFields?.replaceChildren();
+        preview.hidden = true;
+        photo.removeAttribute("src");
+        summary.replaceChildren();
+        recognition.textContent = initialRecognition;
+        nutrition.replaceChildren();
+        input.removeAttribute("aria-invalid");
+        check.hidden = true;
+        if (file) body.set("photo", file);
+    }
+    error.textContent = "";
+    if (save) save.disabled = true;
+    status.textContent = refresh ? "Обновляем КБЖУ…" : file ? "Проверяем фото…" : "";
+    if (!refresh && !file) return;
+
     body.set("csrfmiddlewaretoken", form.elements.csrfmiddlewaretoken.value);
-    body.set("photo", file);
     try {
         const response = await fetch(form.action, {
             method: "POST",
@@ -65,40 +80,45 @@ async function checkPhoto() {
             signal: controller.signal,
         });
         const result = await response.json();
-        if (controller.signal.aborted) {
-            return;
-        }
+        if (controller.signal.aborted) return;
         status.textContent = "";
         if (!response.ok) {
-            if (response.status === 400) {
+            if (!refresh && response.status === 400 && !result.draft_id) {
                 input.setAttribute("aria-invalid", "true");
-            } else {
-                recognition.textContent = result.status + ".";
-                check.hidden = false;
             }
+            if (!refresh || response.status === 410) check.hidden = !file;
             error.textContent = result.errors.join(" ");
             return;
         }
+        draft.value = result.draft_id;
+        revision.value = result.revision;
         recognition.textContent = result.status + ".";
-        estimatedMass.textContent = result.mass_status;
-        nutritionStatus.textContent = result.nutrition_status;
+        nutrition.innerHTML = result.nutrition_html;
+        if (massFields) massFields.innerHTML = result.mass_fields_html;
         summary.innerHTML = result.summary_html;
-        photo.src = result.annotated_image;
-        filename.textContent = file.name;
-        preview.hidden = false;
-        if (save) {
-            save.disabled = false;
+        if (!refresh) {
+            photo.src = result.annotated_image;
+            filename.textContent = file.name;
         }
+        preview.hidden = false;
+        check.textContent = "Повторить анализ";
+        check.hidden = !file;
+        if (save) save.disabled = false;
     } catch {
+        if (controller.signal.aborted) return;
+        status.textContent = "";
+        error.textContent = refresh
+            ? "Не удалось обновить КБЖУ. Попробуйте ещё раз."
+            : "Не удалось проверить фото. Попробуйте ещё раз.";
+        if (!refresh) check.hidden = false;
+    } finally {
         if (!controller.signal.aborted) {
-            status.textContent = "";
-            error.textContent = "Не удалось проверить фото. Попробуйте ещё раз.";
-            check.hidden = false;
+            for (const field of fields) field.readOnly = false;
         }
     }
 }
 
-input.addEventListener("change", checkPhoto);
+input.addEventListener("change", () => checkPhoto());
 
 zone.addEventListener("dragover", (event) => {
     event.preventDefault();

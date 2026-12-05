@@ -1,6 +1,6 @@
 """КБЖУ сырой съедобной части фруктов по USDA FoodData Central."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Any, Literal, NamedTuple
@@ -54,6 +54,8 @@ class FruitPortion:
     mass_grams: Decimal | None
     reference_url: str | None
     partial_mass: bool = False
+    mass_source: str = ""
+    mass_source_label: str = ""
 
 
 @dataclass(frozen=True)
@@ -86,6 +88,9 @@ def summarize_nutrition(
     *,
     partially_weighed_fruits: Sequence[str] = (),
     trusted: bool = True,
+    mass_sources: Mapping[str, str] | None = None,
+    mass_labels: Mapping[str, str] | None = None,
+    snapshot: dict[str, Any] | None = None,
 ) -> NutritionSummary:
     """Пересчитать КБЖУ по известным массам и округлить только сумму."""
     portions = []
@@ -98,19 +103,34 @@ def summarize_nutrition(
             mass = total_mass  # Общая масса относится к единственному виду.
         if mass is not None and mass <= 0:
             mass = None
+        source = (
+            (mass_sources or {}).get(fruit, "") if mass is not None else ""
+        )
         portions.append(
             FruitPortion(
                 FRUITS.get(fruit, fruit),
                 mass,
                 reference.url if reference else None,
                 partial_mass=fruit in partially_weighed_fruits,
+                mass_source=source,
+                mass_source_label=(mass_labels or {}).get(source, ""),
             )
         )
-        if mass is not None and reference is not None:
+        if snapshot is None and mass is not None and reference is not None:
             weighted.append(
                 [value * mass / 100 for value in reference.per_100g]
             )
             accounted_mass += mass
+    if snapshot is not None:
+        stored_totals = snapshot["totals"]
+        stored_mass = snapshot["accounted_mass_grams"]
+        return NutritionSummary(
+            snapshot["status"],
+            portions,
+            Decimal(stored_mass) if stored_mass is not None else None,
+            Nutrients(*map(Decimal, stored_totals)) if stored_totals else None,
+            snapshot["not_counted"],
+        )
     if not weighted:
         return NutritionSummary("unknown", portions, None, None)
 
@@ -128,6 +148,17 @@ def summarize_nutrition(
         accounted_mass,
         totals,
     )
+
+
+def snapshot_nutrition(summary: NutritionSummary) -> dict[str, Any]:
+    """Зафиксировать итог и охват с точностью исходных Decimal."""
+    mass = summary.accounted_mass_grams
+    return {
+        "status": summary.status,
+        "accounted_mass_grams": str(mass) if mass is not None else None,
+        "totals": list(map(str, summary.totals)) if summary.totals else None,
+        "not_counted": summary.not_counted,
+    }
 
 
 def summarize_model_nutrition(

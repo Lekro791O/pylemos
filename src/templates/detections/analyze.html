@@ -12,17 +12,19 @@
   {% endif %}
   <form method="post" enctype="multipart/form-data" class="upload-panel" data-upload>
     {% csrf_token %}
+    <input type="hidden" name="draft_id" value="{{ draft_id }}">
+    <input type="hidden" name="revision" value="{{ revision }}">
     <div class="upload-zone">
       <img class="upload-spark" src="{% static 'detections/images/spark.svg' %}" width="64" height="64" alt="" aria-hidden="true">
       <p id="upload-help">Перетащите фото сюда или выберите файл.</p>
       <p class="upload-hint" id="upload-limit">JPEG или PNG, до 10 МБ и 25 Мп</p>
-      <input type="file" id="snack-file" name="photo" required
+      <input type="file" id="snack-file" name="photo"
              accept=".jpg,.jpeg,.png,image/jpeg,image/png"
              aria-label="Выбрать фото"
              aria-describedby="upload-help upload-limit upload-error"
-             {% if photo_errors %}aria-invalid="true"{% endif %}>
+             {% if photo_invalid %}aria-invalid="true"{% endif %}>
       <label class="button button-primary" for="snack-file" hidden>Выбрать фото</label>
-      <button type="submit" class="button button-primary" data-check-photo>Проверить фото</button>
+      <button type="submit" class="button button-primary" data-check-photo name="intent" value="analyze">Проверить фото</button>
     </div>
     <p class="upload-error" id="upload-error" role="alert">{% for error in photo_errors %}{{ error }} {% endfor %}</p>
     <div class="upload-status" role="status" data-upload-status></div>
@@ -33,21 +35,15 @@
         <div class="detection-summary" data-detection-summary>
           {% include "detections/detection_summary.html" %}
         </div>
-        <p data-estimated-mass>{{ mass_status }}</p>
-        <p data-nutrition-status>{{ nutrition_status }}</p>
-        {% if user.is_authenticated %}
-          <div class="snack-form">
-            {{ form.non_field_errors }}
-            {% if form.manual_mass %}
-              <div class="account-field">
-                {{ form.mass_grams.label_tag }}
-                {{ form.mass_grams }}
-                {{ form.mass_grams.errors }}
-              </div>
-            {% endif %}
-            <button type="submit" name="intent" value="save" class="button button-primary">Сохранить перекус</button>
-            </div>
-        {% endif %}
+        <div data-nutrition-summary>
+          {% if snack %}{% include "detections/nutrition_summary.html" %}{% endif %}
+        </div>
+        <div class="snack-form">
+          <div data-mass-fields>{% include "detections/mass_fields.html" %}</div>
+          {% if user.is_authenticated %}
+            <button type="submit" name="intent" value="save" class="button button-primary"{% if not can_save %} disabled{% endif %}>Сохранить перекус</button>
+          {% endif %}
+        </div>
       </section>
       <figure class="upload-preview"{% if not annotated_image %} hidden{% endif %}>
         <img alt="Фото с результатом распознавания"{% if annotated_image %} src="{{ annotated_image }}"{% endif %}>

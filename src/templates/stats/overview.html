@@ -114,9 +114,15 @@
               {% if card.opened %}
                 <p class="achievement-status">Открыто <time datetime="{{ card.opened|date:'Y-m-d' }}">{{ card.opened|date:"j E Y" }}</time></p>
               {% endif %}
-              {% if card.weekly or not card.opened and card.target > 1 %}
+              {% if card.progress_unit or card.weekly or not card.opened and card.target > 1 %}
                 <div class="achievement-progress">
-                  <label for="progress-{{ card.key }}">{% if card.weekly %}Эта неделя{% else %}Прогресс{% endif %} · {{ card.progress }} / {{ card.target }}</label>
+                  <label for="progress-{{ card.key }}">
+                    {% if card.progress_unit %}
+                      {{ card.progress }} из {{ card.target }} {{ card.progress_unit }}
+                    {% else %}
+                      {% if card.weekly %}Эта неделя{% else %}Прогресс{% endif %} · {{ card.progress }} / {{ card.target }}
+                    {% endif %}
+                  </label>
                   <progress id="progress-{{ card.key }}" value="{{ card.progress }}" max="{{ card.target }}"></progress>
                 </div>
               {% elif not card.opened %}

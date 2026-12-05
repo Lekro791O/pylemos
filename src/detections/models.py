@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
+from uuid import UUID, uuid4
 
 from django.conf import settings
 from django.contrib.auth.models import AbstractBaseUser
@@ -31,6 +32,12 @@ class CompositionSource(models.TextChoices):
     UNAVAILABLE = "unavailable", "Распознавание недоступно"
 
 
+class MassSource(models.TextChoices):
+    MANUAL = "manual", "ручной ввод"
+    MODEL = "model", "оценка модели"
+    LEGACY = "legacy", "архивная масса"
+
+
 class DiaryEntryQuerySet(models.QuerySet["DiaryEntry"]):
     def for_owner(self, owner: AbstractBaseUser) -> "DiaryEntryQuerySet":
         """Ограничить выборку записями одного владельца."""
@@ -44,6 +51,22 @@ class DiaryEntryQuerySet(models.QuerySet["DiaryEntry"]):
                 recorded_field, tzinfo=timezone.get_default_timezone()
             )
         )
+
+    def in_local_days(
+        self,
+        start: date | None,
+        end: date | None,
+    ) -> "DiaryEntryQuerySet":
+        field = self.model._meta.get_field("recorded_at").name
+        zone = timezone.get_default_timezone()
+        bounds = {}
+        if start is not None:
+            bounds[f"{field}__gte"] = datetime.combine(start, time.min, zone)
+        if end is not None and end < date.max:
+            bounds[f"{field}__lt"] = datetime.combine(
+                end + timedelta(days=1), time.min, zone
+            )
+        return self.filter(**bounds)
 
     def confirmed(self) -> "DiaryEntryQuerySet":
         source = self.model._meta.get_field("composition_source").name
@@ -67,6 +90,7 @@ class DiaryEntry(models.Model):
     )
     photo = models.ImageField(upload_to="snacks/", blank=True)
     annotation = models.ImageField(upload_to="snacks/annotations/", blank=True)
+    thumbnail = models.ImageField(upload_to="snacks/thumbnails/", blank=True)
     # Подтверждённые количества фиксируются вместе с порогом инференса.
     analysis_result: models.JSONField[dict[str, Any], dict[str, Any]] = (
         models.JSONField(default=dict, blank=True)
@@ -81,6 +105,18 @@ class DiaryEntry(models.Model):
     )
     # Десятичные строки сохраняют точность граммов при записи в JSON.
     fruit_masses: models.JSONField[dict[str, str], dict[str, str]] = (
+        models.JSONField(default=dict, blank=True)
+    )
+    mass_source: models.CharField[str, str] = models.CharField(
+        max_length=6, choices=MassSource, default="", blank=True
+    )
+    fruit_mass_sources: models.JSONField[dict[str, str], dict[str, str]] = (
+        models.JSONField(default=dict, blank=True)
+    )
+    manual_mass_enabled: models.BooleanField[bool | None, bool | None] = (
+        models.BooleanField(null=True, default=None)
+    )
+    reference_nutrition: models.JSONField[dict[str, Any], dict[str, Any]] = (
         models.JSONField(default=dict, blank=True)
     )
     partially_weighed_fruits: models.JSONField[list[str], list[str]] = (
@@ -107,6 +143,11 @@ class DiaryEntry(models.Model):
 
     class Meta:
         ordering = ["-recorded_at", "-pk"]
+        indexes = [
+            models.Index(
+                fields=["owner", "recorded_at"], name="diary_owner_date_idx"
+            )
+        ]
 
     def __str__(self) -> str:
         return self.title
@@ -146,6 +187,30 @@ class DiaryEntry(models.Model):
         )
 
     @property
+    def overall_mass_source(self) -> str:
+        if self.mass_grams is None:
+            return ""
+        if self.mass_source:
+            return self.mass_source
+        if self.analysis_result:
+            return MassSource.MODEL if self.fruit_masses else MassSource.MANUAL
+        return MassSource.LEGACY
+
+    @property
+    def mass_source_label(self) -> str:
+        source = self.overall_mass_source
+        return str(MassSource(source).label) if source else ""
+
+    def source_for_fruit(self, fruit: str) -> str:
+        if fruit in self.fruit_mass_sources:
+            return self.fruit_mass_sources[fruit]
+        if fruit in self.fruit_masses:
+            return (
+                MassSource.MODEL if self.analysis_result else MassSource.LEGACY
+            )
+        return self.overall_mass_source if len(self.fruits) == 1 else ""
+
+    @property
     def nutrition(self) -> NutritionSummary:
         reference_mode = self.nutrition_mode == NutritionMode.REFERENCE
         summary = summarize_nutrition(
@@ -153,6 +218,11 @@ class DiaryEntry(models.Model):
             self.mass_grams,
             self.fruit_masses,
             partially_weighed_fruits=self.partially_weighed_fruits,
+            mass_sources={
+                fruit: self.source_for_fruit(fruit) for fruit in self.fruits
+            },
+            mass_labels={key: str(label) for key, label in MassSource.choices},
+            snapshot=self.reference_nutrition or None,
             trusted=(
                 reference_mode
                 and self.composition_source == CompositionSource.MODEL
@@ -173,3 +243,60 @@ class DiaryEntry(models.Model):
         if self.nutrition_mode == NutritionMode.REFERENCE:
             return SOURCE_URL
         return None
+
+
+class AnalysisDraft(models.Model):
+    """Временный серверный снимок анализа и последней проверенной массы."""
+
+    id: models.UUIDField[UUID, UUID] = models.UUIDField(
+        primary_key=True, default=uuid4, editable=False
+    )
+    scope: models.CharField[str, str] = models.CharField(max_length=80)
+    expires_at: models.DateTimeField[datetime, datetime] = (
+        models.DateTimeField(db_index=True)
+    )
+    filename: models.CharField[str, str] = models.CharField(max_length=255)
+    photo = models.ImageField(upload_to="drafts/photos/")
+    annotation = models.ImageField(upload_to="drafts/annotations/")
+    result: models.JSONField[dict[str, Any], dict[str, Any]] = (
+        models.JSONField()
+    )
+    masses: models.JSONField[dict[str, str], dict[str, str]] = (
+        models.JSONField(default=dict)
+    )
+    reference_nutrition: models.JSONField[dict[str, Any], dict[str, Any]] = (
+        models.JSONField(default=dict, blank=True)
+    )
+    manual_mass_enabled: models.BooleanField[bool, bool] = (
+        models.BooleanField()
+    )
+    nutrition_mode: models.CharField[str, str] = models.CharField(
+        max_length=9, choices=NutritionMode
+    )
+    revision: models.UUIDField[UUID, UUID] = models.UUIDField(default=uuid4)
+    consumed: models.BooleanField[bool, bool] = models.BooleanField(
+        default=False
+    )
+    entry: models.OneToOneField[DiaryEntry | None, DiaryEntry | None] = (
+        models.OneToOneField(DiaryEntry, null=True, on_delete=models.SET_NULL)
+    )
+
+    def __str__(self) -> str:
+        return self.filename
+
+
+class GuestAnalysisWindow(models.Model):
+    """Счётчик гостевых загрузок с ограниченным сроком хранения."""
+
+    key: models.CharField[str, str] = models.CharField(
+        primary_key=True, max_length=64
+    )
+    expires_at: models.DateTimeField[datetime, datetime] = (
+        models.DateTimeField(db_index=True)
+    )
+    count: models.PositiveIntegerField[int, int] = models.PositiveIntegerField(
+        default=0
+    )
+
+    def __str__(self) -> str:
+        return self.key

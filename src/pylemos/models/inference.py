@@ -2,11 +2,17 @@
 
 from collections import Counter
 from dataclasses import dataclass
+from os import getenv
+from pathlib import Path
 from typing import BinaryIO, Literal
 
 from PIL import Image
 
 DEFAULT_CONFIDENCE_THRESHOLD = 0.25
+
+
+class ImageDecodeError(ValueError):
+    """Файл не удалось декодировать как JPEG или PNG."""
 
 
 @dataclass(frozen=True)
@@ -57,6 +63,7 @@ def analyze_image(
     source: BinaryIO,
     *,
     confidence_threshold: float = DEFAULT_CONFIDENCE_THRESHOLD,
+    weights: str | Path | None = None,
 ) -> AnalysisResult:
     """Принять открытый seekable-поток JPEG/PNG начиная с первого байта.
 
@@ -69,18 +76,37 @@ def analyze_image(
     Если модель умеет считать КБЖУ, она возвращает ModelNutrition для
     проанализированной порции. Если оценки нет, поле nutrition равно None.
     Результат хранит применённый порог и SHA-256 загруженных весов.
+    weights задаёт локальный файл; None читает PYLEMOS_MODEL_WEIGHTS,
+    пустая строка отключает инференс.
     """
     if not 0 <= confidence_threshold <= 1:
         raise ValueError("Порог уверенности должен быть в диапазоне [0, 1].")
-    with Image.open(source, formats=("JPEG", "PNG")) as image:
-        with image.convert("RGB") as rgb_image:
-            return _analyze_rgb(rgb_image, confidence_threshold)
+    try:
+        with Image.open(source, formats=("JPEG", "PNG")) as image:
+            rgb_image = image.convert("RGB")
+    except (
+        OSError,
+        ValueError,
+        SyntaxError,
+        Image.DecompressionBombError,
+    ) as error:
+        raise ImageDecodeError(
+            "Не удалось декодировать JPEG или PNG."
+        ) from error
+    with rgb_image:
+        return _analyze_rgb(
+            rgb_image,
+            confidence_threshold,
+            getenv("PYLEMOS_MODEL_WEIGHTS", "")
+            if weights is None
+            else weights,
+        )
 
 
 def _analyze_rgb(
-    image: Image.Image, confidence_threshold: float
+    image: Image.Image, confidence_threshold: float, weights: str | Path
 ) -> AnalysisResult:
     """Точка подключения модели и ленивой загрузки весов."""
     from .yolo import analyze_rgb
 
-    return analyze_rgb(image, confidence_threshold)
+    return analyze_rgb(image, confidence_threshold, weights)

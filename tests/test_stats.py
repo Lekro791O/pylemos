@@ -18,7 +18,7 @@ from stats.achievements import Achievement, achievements
 from stats.models import AchievementNotice
 from stats.queries import DaySummary
 
-from .test_diary import image_bytes
+from .test_diary import analyze_and_save, image_bytes
 
 
 class StatsTests(TestCase):
@@ -43,6 +43,146 @@ class StatsTests(TestCase):
             fruits=["orange"],
             analysis_result={"status": status, "confirmed_counts": counts},
         )
+
+    def save_photo(self) -> DiaryEntry:
+        response = analyze_and_save(
+            self.client,
+            {
+                "fruits": ["orange"],
+                "photo": SimpleUploadedFile("snack.png", image_bytes("PNG")),
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        return DiaryEntry.objects.latest("pk")
+
+    def test_basket_counts_objects_and_reactions_are_one_time(self) -> None:
+        start = datetime(2026, 12, 1, 12, tzinfo=timezone.utc)
+        return_at = start + timedelta(days=8)
+        settings = SiteSettings.get_solo()
+        settings.confidence_threshold = 0.6
+        settings.save()
+        apple = Detection("apple", 0.6, (0, 0, 2, 2))
+        ignored = (
+            Detection("orange", 0.59, (0, 0, 2, 2)),
+            Detection("other", 0.99, (0, 0, 2, 2)),
+            Detection("pear", 0.99, (0, 0, 2, 2)),
+        )
+        with (
+            TemporaryDirectory() as media,
+            self.settings(MEDIA_ROOT=Path(media)),
+            patch.object(
+                DiaryEntry._meta.get_field("recorded_at"),
+                "get_default",
+                return_value=start,
+            ) as recorded_at,
+            patch(
+                "pylemos.models.analyze_image",
+                return_value=AnalysisResult(
+                    "ok",
+                    (apple,) * 24 + ignored,
+                    supported_classes=("apple", "orange"),
+                ),
+            ) as analyze,
+        ):
+            first = self.save_photo()
+            self.assertEqual(
+                first.analysis_result["confirmed_counts"], {"apple": 24}
+            )
+            locked = self.client.get(self.overview)
+            self.assertContains(locked, "24 из 25 фруктов")
+            for key in ("full-basket", "welcome-back"):
+                self.assertContains(locked, f"stats/images/{key}-locked.svg")
+            settings.confidence_threshold = 0.8
+            settings.save()
+            analyze.return_value = AnalysisResult(
+                "ok", (Detection("banana", 0.8, (0, 0, 2, 2)),)
+            )
+            recorded_at.return_value = return_at
+            second = self.save_photo()
+            third = self.save_photo()
+            for total, entry in ((26, third), (25, second)):
+                with self.subTest(total=total):
+                    stats = self.client.get(
+                        self.overview, {"year": start.year}
+                    )
+                    cards = {
+                        card.key: card
+                        for card in stats.context["achievements"]
+                    }
+                    self.assertEqual(stats.context["fruit_total"], total)
+                    self.assertContains(stats, "25 из 25 фруктов")
+                    for key in ("full-basket", "welcome-back"):
+                        self.assertEqual(cards[key].opened, return_at.date())
+                        self.assertContains(stats, f"stats/images/{key}.svg")
+                        self.assertNotContains(stats, cards[key].reaction)
+
+                    detail = reverse(
+                        "detections:snack_detail", args=[entry.pk]
+                    )
+                    first_view = self.client.get(detail)
+                    second_view = self.client.get(detail)
+                    for key in ("full-basket", "welcome-back"):
+                        reaction = cards[key].reaction
+                        if entry == second:
+                            self.assertContains(first_view, reaction, count=1)
+                        else:
+                            self.assertNotContains(first_view, reaction)
+                        self.assertNotContains(second_view, reaction)
+                    delete = reverse(
+                        "detections:snack_delete", args=[entry.pk]
+                    )
+                    self.assertEqual(self.client.post(delete).status_code, 302)
+            locked_again = self.client.get(self.overview)
+            self.assertContains(locked_again, "24 из 25 фруктов")
+            for key in ("full-basket", "welcome-back"):
+                self.assertContains(
+                    locked_again, f"stats/images/{key}-locked.svg"
+                )
+            replacement = self.save_photo()
+            reopened = self.client.get(
+                reverse("detections:snack_detail", args=[replacement.pk])
+            )
+            self.assertNotContains(reopened, "Корзина полна!")
+            self.assertNotContains(reopened, "С возвращением!")
+            self.assertEqual(
+                AchievementNotice.objects.filter(
+                    owner=self.owner, key__in=("full-basket", "welcome-back")
+                ).count(),
+                2,
+            )
+
+    @override_settings(TIME_ZONE="Europe/Moscow")
+    def test_return_requires_seven_complete_local_days(self) -> None:
+        start = datetime(2024, 1, 1, 20, 59, tzinfo=timezone.utc)
+        before_midnight = start + timedelta(days=7)
+        self.saved(start, {"apple": 1})
+        between = start + timedelta(days=3)
+        self.saved(between, {"pear": 25}, source=CompositionSource.LEGACY)
+        self.saved(between, {"orange": 25}, status="unavailable")
+        self.saved(between, {"other": 25})
+        foreign = self.saved(between, {"banana": 25})
+        foreign.owner = get_user_model().objects.create_user(username="other")
+        foreign.save(update_fields=["owner"])
+        for minutes, opened in ((0, None), (1, date(2024, 1, 9))):
+            with self.subTest(minutes=minutes):
+                snack = self.saved(
+                    before_midnight + timedelta(minutes=minutes), {"apple": 1}
+                )
+                response = self.client.get(self.overview, {"year": 2024})
+                cards = {
+                    card.key: card for card in response.context["achievements"]
+                }
+                self.assertEqual(cards["welcome-back"].opened, opened)
+                self.assertContains(response, "2 из 25 фруктов")
+                snack.delete()
+        self.client.logout()
+        self.assertTrue(
+            self.client.get(reverse("detections:history")).context["demo"]
+        )
+        self.client.force_login(self.owner)
+        response = self.client.get(self.overview, {"year": 2024})
+        self.assertContains(response, "1 из 25 фруктов")
+        self.assertContains(response, "stats/images/welcome-back-locked.svg")
 
     @override_settings(TIME_ZONE="Europe/Moscow")
     def test_calendar_leap_year_local_dates_and_account_isolation(
@@ -177,22 +317,7 @@ class StatsTests(TestCase):
             ),
             patch("pylemos.models.analyze_image", return_value=result) as run,
         ):
-
-            def submit() -> DiaryEntry:
-                response = self.client.post(
-                    reverse("detections:analyze"),
-                    {
-                        "intent": "save",
-                        "fruits": ["orange"],
-                        "photo": SimpleUploadedFile(
-                            "snack.png", image_bytes("PNG")
-                        ),
-                    },
-                )
-                self.assertEqual(response.status_code, 302)
-                return DiaryEntry.objects.latest("pk")
-
-            first = submit()
+            first = self.save_photo()
             snapshot = first.analysis_result
             self.assertEqual(run.call_args.kwargs["confidence_threshold"], 0.6)
             self.assertEqual(snapshot["confidence_threshold"], 0.6)
@@ -211,7 +336,7 @@ class StatsTests(TestCase):
             stats = self.client.get(self.overview)
             self.assertEqual(stats.context["fruit_total"], 3)
             self.assertEqual(stats.context["achievements"][6].progress, 3)
-            second = submit()
+            second = self.save_photo()
             second_detail = reverse(
                 "detections:snack_detail", args=[second.pk]
             )
@@ -242,7 +367,7 @@ class StatsTests(TestCase):
                     -1
                 ]["unlocked"]
             )
-            third = submit()
+            third = self.save_photo()
             third_detail = reverse("detections:snack_detail", args=[third.pk])
             self.assertNotContains(
                 self.client.get(third_detail), "недели собрана"
