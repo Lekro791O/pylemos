@@ -505,9 +505,13 @@ time {
 .analysis-result h2 { margin-bottom: 10px; }
 .detection-summary { display: grid; gap: 8px; margin-block: 10px; }
 .detection-summary:empty { display: none; }
-.detection-summary ul, .detection-summary ol { padding-inline-start: 1.5em; }
-.detection-summary ol { margin-block: 0; list-style: decimal; }
-.detection-summary ul { list-style: disc; }
+.detection-summary .detection-objects {
+    margin-block: 0;
+    padding-inline-start: 5ch;
+    list-style: decimal;
+}
+
+.detection-summary ul { padding-inline-start: 1.5em; list-style: disc; }
 .upload-preview { margin: 0; min-width: 0; }
 
 .upload-preview img, .detail-photo {

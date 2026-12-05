@@ -40,7 +40,7 @@ class SiteSettingsForm(SettingsModelForm):
             ),
             required=False,
             choices=[
-                ("", "Из PYLEMOS_MODEL_WEIGHTS"),
+                ("", "По умолчанию или из PYLEMOS_MODEL_WEIGHTS"),
                 *((path, path) for path in choices),
             ],
         )
