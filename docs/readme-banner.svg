@@ -1,0 +1,803 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1200" height="320" viewBox="0 0 1200 320"
+     role="img" aria-labelledby="title desc">
+  <title id="title">Pylemos — дневник фруктовых перекусов</title>
+  <desc id="desc">
+    На тёмном фоне в стиле сайта показана пиксельная коллекция недели:
+    яблоко, банан, груша и апельсин.
+  </desc>
+
+  <defs>
+    <linearGradient id="background" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop stop-color="#0d1119"/>
+      <stop offset="100%" stop-color="#161b18"/>
+    </linearGradient>
+    <pattern id="pixels" width="32" height="32"
+             patternUnits="userSpaceOnUse">
+      <path d="M0 0h2v2H0zM16 16h1v1h-1z" fill="#aaa7a0" opacity=".12"/>
+    </pattern>
+    <g id="progress-cell">
+      <rect width="29" height="24" fill="#171918" stroke="#434641"/>
+      <path d="M13 10h3v3h-3z" fill="#868981"/>
+    </g>
+    <g id="progress-complete">
+      <rect width="29" height="24" fill="#1b3123" stroke="#527b5a"/>
+      <path d="M8 11h4v2h2v-2h2V9h2V7h3v4h-2v2h-2v2h-2v2h-4v-2H8z"
+            fill="#94dba4"/>
+    </g>
+    <g id="fruit-card">
+      <rect width="132" height="156" fill="#111412"/>
+      <path d="M0 114h132v42H0z" fill="#191c18"/>
+      <path d="M0 114h132" stroke="#30302d"/>
+      <rect x=".5" y=".5" width="131" height="155" fill="none"
+            stroke="#434641"/>
+    </g>
+
+    <!-- Спрайты из src/static_dev/detections/images/fruits. -->
+    <symbol id="apple" viewBox="0 0 512 512"
+            shape-rendering="crispEdges">
+      <path fill="#090605"
+            d="M248 120 V80 h16 V48 h16 V32 h32 v24 h-16 v24 h-16 v40 z"/>
+      <path fill="#a45d31"
+            d="M264 112 V80 h16 V56 h16 v16 h-16 v40 z"/>
+      <path fill="#090605"
+            d="M264 96 V72 h16 V56 h16 V40 h24 V24 h64 v16 h16 v24 h-16 v16
+               h-24 v16 h-32 v16 h-48 V96 z"/>
+      <path fill="#39843a"
+            d="M280 80 h16 V64 h16 V48 h24 V40 h48 v24 h-24 v16 h-32 v16 h-48
+               z"/>
+      <path fill="#67b548"
+            d="M312 64 V48 h24 V40 h40 v8 h-24 v16 h-24 v16 h-32 V64 z"/>
+      <path fill="#a5da63"
+            d="M336 48 h32 v8 h-24 v8 h-16 v-8 h8 z"/>
+      <path fill="#080504"
+            d="M224 112 h48 v16 h24 v-16 h64 v16 h32 v16 h24 v24 h16 v24 h16
+               v48 h16 v80 h-16 v48 h-16 v32 h-16 v24 h-24 v24 h-40 v16 h-48
+               v-16 h-24 v-8 h-32 v8 h-24 v16 h-48 v-16 h-40 v-24 h-24 v-24
+               h-16 v-32 h-16 v-48 H48 v-80 h16 v-48 h16 v-24 h16 v-24 h24
+               v-16 h32 v-16 h64 v16 h8 z"/>
+      <path fill="#ee3a20"
+            d="M152 128 h64 v16 h24 v8 h40 v-8 h24 v-16 h56 v16 h32 v16 h24
+               v32 h16 v48 h16 v80 h-16 v48 h-16 v32 h-16 v24 h-24 v16 h-32
+               v8 h-32 v-16 h-24 v-8 h-48 v8 h-24 v16 h-32 v-8 h-32 v-16 h-24
+               v-24 H96 v-32 H80 v-48 H64 v-80 h16 v-48 h16 v-32 h24 v-16 h32
+               z"/>
+      <path fill="#b91f19"
+            d="M416 192 h16 v48 h16 v80 h-16 v48 h-16 v32 h-16 v24 h-24 v16
+               h-32 v8 h-32 v-16 h-24 v-8 h-48 v8 h-24 v16 h-32 v-8 h-32 v-16
+               h-24 v-16 h48 v8 h48 v-16 h80 v16 h40 v-16 h32 v-24 h16 v-32
+               h16 v-48 h8 v-80 h-8 z"/>
+      <path fill="#d42a1d"
+            d="M400 176 h16 v32 h16 v96 h-16 v48 h-16 v32 h-24 v24 h-32 v8
+               h-40 v-16 h-48 v-8 h80 v-16 h32 v-24 h16 v-40 h16 z"/>
+      <path fill="#ff5430"
+            d="M120 160 h32 v-16 h56 v16 h32 v8 h40 v-8 h24 v-16 h48 v16 h32
+               v16 h16 v32 h8 v80 h-8 v48 h-16 v32 h-24 v24 h-32 v8 h-80 v16
+               h-48 v-8 h-32 v-16 h-24 v-24 h-16 v-32 h-16 v-48 H80 v-48 h16
+               v-48 h8 v-16 h16 z"/>
+      <path fill="#ff7839"
+            d="M120 176 h32 v-16 h56 v16 h32 v8 h24 v16 h-24 v16 h-32 v16
+               h-24 v32 h-16 v48 h-8 v48 h-16 v-16 h-16 v-32 h-16 v-40 H96
+               v-48 h8 v-32 h16 z"/>
+      <path fill="#ffac52"
+            d="M136 176 h48 v16 h-24 v16 h-16 v24 h-16 v32 h-16 v-48 h8 v-24
+               h16 z"/>
+      <path fill="#fff3bc"
+            d="M144 192 h32 v16 h-16 v16 h-16 v24 h-16 v-40 h16 z"/>
+      <path fill="#fffde1"
+            d="M160 184 h24 v24 h-24 z M128 248 h16 v24 h-16 z"/>
+      <path fill="#ff9650"
+            d="M184 144 h32 v16 h-32 z M104 272 h16 v40 h-16 z M152 352 h16
+               v24 h-16 z"/>
+      <path fill="none" stroke="#080504" stroke-width="12" stroke-linejoin="miter"
+            d="M224 112 h48 v16 h24 v-16 h64 v16 h32 v16 h24 v24 h16 v24 h16
+               v48 h16 v80 h-16 v48 h-16 v32 h-16 v24 h-24 v24 h-40 v16 h-48
+               v-16 h-24 v-8 h-32 v8 h-24 v16 h-48 v-16 h-40 v-24 h-24 v-24
+               h-16 v-32 h-16 v-48 H48 v-80 h16 v-48 h16 v-24 h16 v-24 h24
+               v-16 h32 v-16 h64 v16 h8 z"/>
+    </symbol>
+    <symbol id="banana" viewBox="0 0 80 80"
+            shape-rendering="crispEdges">
+      <path fill="#010100"
+            d="M52 1 h8 v1 H52 z M52 2 h8 v1 H52 z M52 3 h8 v1 H52 z M51 4 h2
+               v1 H51 z M59 4 h2 v1 H59 z M51 5 h2 v1 H51 z M59 5 h2 v1 H59 z
+               M49 6 h2 v1 H49 z M62 6 h1 v1 H62 z M49 7 h2 v1 H49 z M62 7 h1
+               v1 H62 z M49 8 h2 v1 H49 z M62 8 h1 v1 H62 z M49 9 h2 v1 H49 z
+               M62 9 h1 v1 H62 z M47 10 h2 v1 H47 z M63 10 h3 v1 H63 z M47 11
+               h2 v1 H47 z M63 11 h3 v1 H63 z M47 12 h2 v1 H47 z M63 12 h3 v1
+               H63 z M47 13 h2 v1 H47 z M63 13 h3 v1 H63 z M45 14 h2 v1 H45 z
+               M63 14 h3 v1 H63 z M45 15 h2 v1 H45 z M65 15 h2 v1 H65 z M45
+               16 h2 v1 H45 z M65 16 h2 v1 H65 z M45 17 h2 v1 H45 z M65 17 h2
+               v1 H65 z M45 18 h2 v1 H45 z M65 18 h2 v1 H65 z M43 19 h2 v1
+               H43 z M65 19 h2 v1 H65 z M43 20 h2 v1 H43 z M65 20 h2 v1 H65 z
+               M43 21 h2 v1 H43 z M65 21 h2 v1 H65 z M43 22 h2 v1 H43 z M65
+               22 h2 v1 H65 z M41 23 h2 v1 H41 z M65 23 h2 v1 H65 z M41 24 h2
+               v1 H41 z M65 24 h2 v1 H65 z M41 25 h2 v1 H41 z M65 25 h2 v1
+               H65 z M41 26 h2 v1 H41 z M65 26 h2 v1 H65 z M39 27 h2 v1 H39 z
+               M65 27 h2 v1 H65 z M25 28 h9 v1 H25 z M39 28 h2 v1 H39 z M63
+               28 h3 v1 H63 z M25 29 h9 v1 H25 z M39 29 h2 v1 H39 z M63 29 h3
+               v1 H63 z M21 30 h4 v1 H21 z M34 30 h3 v1 H34 z M39 30 h2 v1
+               H39 z M63 30 h3 v1 H63 z M21 31 h4 v1 H21 z M34 31 h5 v1 H34 z
+               M63 31 h3 v1 H63 z M18 32 h3 v1 H18 z M37 32 h2 v1 H37 z M63
+               32 h3 v1 H63 z M18 33 h3 v1 H18 z M37 33 h2 v1 H37 z M61 33 h2
+               v1 H61 z M16 34 h2 v1 H16 z M39 34 h2 v1 H39 z M61 34 h2 v1
+               H61 z M16 35 h2 v1 H16 z M40 35 h1 v1 H40 z M61 35 h2 v1 H61 z
+               M16 36 h2 v1 H16 z M40 36 h3 v1 H40 z M61 36 h2 v1 H61 z M14
+               37 h2 v1 H14 z M41 37 h2 v1 H41 z M59 37 h4 v1 H59 z M14 38 h2
+               v1 H14 z M41 38 h2 v1 H41 z M55 38 h6 v1 H55 z M12 39 h2 v1
+               H12 z M41 39 h6 v1 H41 z M55 39 h6 v1 H55 z M12 40 h2 v1 H12 z
+               M25 40 h11 v1 H25 z M41 40 h2 v1 H41 z M46 40 h1 v1 H46 z M52
+               40 h3 v1 H52 z M60 40 h4 v1 H60 z M12 41 h2 v1 H12 z M25 41
+               h14 v1 H25 z M41 41 h1 v1 H41 z M46 41 h1 v1 H46 z M50 41 h5
+               v1 H50 z M60 41 h4 v1 H60 z M10 42 h2 v1 H10 z M23 42 h2 v1
+               H23 z M30 42 h2 v1 H30 z M36 42 h6 v1 H36 z M46 42 h4 v1 H46 z
+               M64 42 h2 v1 H64 z M10 43 h2 v1 H10 z M23 43 h2 v1 H23 z M30
+               43 h2 v1 H30 z M39 43 h3 v1 H39 z M46 43 h1 v1 H46 z M64 43 h2
+               v1 H64 z M10 44 h2 v1 H10 z M22 44 h1 v1 H22 z M30 44 h2 v1
+               H30 z M40 44 h1 v1 H40 z M46 44 h1 v1 H46 z M64 44 h2 v1 H64 z
+               M8 45 h2 v1 H8 z M22 45 h1 v1 H22 z M30 45 h2 v1 H30 z M40 45
+               h1 v1 H40 z M44 45 h3 v1 H44 z M66 45 h2 v1 H66 z M8 46 h2 v1
+               H8 z M20 46 h2 v1 H20 z M28 46 h4 v1 H28 z M39 46 h2 v1 H39 z
+               M44 46 h1 v1 H44 z M66 46 h2 v1 H66 z M8 47 h2 v1 H8 z M20 47
+               h2 v1 H20 z M28 47 h2 v1 H28 z M39 47 h1 v1 H39 z M43 47 h2 v1
+               H43 z M66 47 h2 v1 H66 z M8 48 h2 v1 H8 z M18 48 h2 v1 H18 z
+               M26 48 h2 v1 H26 z M39 48 h13 v1 H39 z M66 48 h2 v1 H66 z M9
+               49 h8 v1 H9 z M26 49 h2 v1 H26 z M38 49 h11 v1 H38 z M50 49 h4
+               v1 H50 z M66 49 h2 v1 H66 z M9 50 h8 v1 H9 z M24 50 h2 v1 H24
+               z M37 50 h3 v1 H37 z M52 50 h2 v1 H52 z M67 50 h2 v1 H67 z M13
+               51 h2 v1 H13 z M24 51 h2 v1 H24 z M37 51 h2 v1 H37 z M52 51 h4
+               v1 H52 z M67 51 h2 v1 H67 z M13 52 h2 v1 H13 z M21 52 h4 v1
+               H21 z M36 52 h2 v1 H36 z M52 52 h4 v1 H52 z M67 52 h2 v1 H67 z
+               M13 53 h2 v1 H13 z M21 53 h3 v1 H21 z M35 53 h3 v1 H35 z M52
+               53 h1 v1 H52 z M54 53 h4 v1 H54 z M67 53 h2 v1 H67 z M13 54 h2
+               v1 H13 z M19 54 h5 v1 H19 z M35 54 h1 v1 H35 z M52 54 h1 v1
+               H52 z M55 54 h3 v1 H55 z M67 54 h2 v1 H67 z M15 55 h5 v1 H15 z
+               M22 55 h2 v1 H22 z M33 55 h2 v1 H33 z M50 55 h2 v1 H50 z M55
+               55 h3 v1 H55 z M67 55 h2 v1 H67 z M15 56 h5 v1 H15 z M22 56 h2
+               v1 H22 z M33 56 h2 v1 H33 z M50 56 h2 v1 H50 z M55 56 h3 v1
+               H55 z M67 56 h2 v1 H67 z M22 57 h2 v1 H22 z M31 57 h2 v1 H31 z
+               M47 57 h3 v1 H47 z M55 57 h3 v1 H55 z M69 57 h2 v1 H69 z M20
+               58 h2 v1 H20 z M31 58 h2 v1 H31 z M47 58 h3 v1 H47 z M55 58 h3
+               v1 H55 z M69 58 h2 v1 H69 z M20 59 h2 v1 H20 z M30 59 h1 v1
+               H30 z M47 59 h2 v1 H47 z M55 59 h3 v1 H55 z M69 59 h2 v1 H69 z
+               M20 60 h2 v1 H20 z M30 60 h1 v1 H30 z M45 60 h4 v1 H45 z M55
+               60 h3 v1 H55 z M69 60 h2 v1 H69 z M20 61 h2 v1 H20 z M28 61 h2
+               v1 H28 z M45 61 h4 v1 H45 z M57 61 h3 v1 H57 z M69 61 h2 v1
+               H69 z M18 62 h2 v1 H18 z M28 62 h2 v1 H28 z M43 62 h2 v1 H43 z
+               M47 62 h2 v1 H47 z M57 62 h3 v1 H57 z M69 62 h2 v1 H69 z M18
+               63 h2 v1 H18 z M26 63 h2 v1 H26 z M43 63 h2 v1 H43 z M49 63 h2
+               v1 H49 z M58 63 h2 v1 H58 z M69 63 h2 v1 H69 z M18 64 h2 v1
+               H18 z M25 64 h1 v1 H25 z M41 64 h2 v1 H41 z M49 64 h2 v1 H49 z
+               M58 64 h3 v1 H58 z M69 64 h2 v1 H69 z M18 65 h2 v1 H18 z M24
+               65 h2 v1 H24 z M41 65 h2 v1 H41 z M51 65 h2 v1 H51 z M57 65 h4
+               v1 H57 z M67 65 h4 v1 H67 z M16 66 h2 v1 H16 z M23 66 h2 v1
+               H23 z M39 66 h3 v1 H39 z M51 66 h2 v1 H51 z M57 66 h1 v1 H57 z
+               M61 66 h2 v1 H61 z M67 66 h2 v1 H67 z M16 67 h2 v1 H16 z M23
+               67 h2 v1 H23 z M37 67 h5 v1 H37 z M51 67 h7 v1 H51 z M61 67 h8
+               v1 H61 z M16 68 h2 v1 H16 z M22 68 h1 v1 H22 z M37 68 h3 v1
+               H37 z M52 68 h5 v1 H52 z M63 68 h5 v1 H63 z M14 69 h2 v1 H14 z
+               M33 69 h4 v1 H33 z M52 69 h5 v1 H52 z M63 69 h5 v1 H63 z M13
+               70 h3 v1 H13 z M33 70 h4 v1 H33 z M13 71 h2 v1 H13 z M31 71 h2
+               v1 H31 z M12 72 h2 v1 H12 z M26 72 h7 v1 H26 z M12 73 h2 v1
+               H12 z M23 73 h8 v1 H23 z M12 74 h2 v1 H12 z M23 74 h2 v1 H23 z
+               M12 75 h3 v1 H12 z M17 75 h1 v1 H17 z M20 75 h3 v1 H20 z M13
+               76 h10 v1 H13 z M13 77 h8 v1 H13 z M15 78 h6 v1 H15 z"/>
+      <path fill="#060401"
+            d="M50 4 h1 v1 H50 z M50 5 h1 v1 H50 z M63 6 h1 v1 H63 z M63 8 h1
+               v1 H63 z M63 33 h1 v1 H63 z M63 34 h1 v1 H63 z M63 35 h1 v1
+               H63 z M21 55 h1 v1 H21 z M43 64 h1 v1 H43 z M69 66 h1 v1 H69 z"/>
+      <path fill="#1c1305"
+            d="M61 4 h1 v1 H61 z M61 5 h1 v1 H61 z M61 6 h1 v1 H61 z M61 7 h1
+               v1 H61 z M63 7 h1 v1 H63 z M61 8 h1 v1 H61 z M61 9 h1 v1 H61 z
+               M63 9 h1 v1 H63 z M21 44 h1 v1 H21 z M44 44 h2 v1 H44 z M21 45
+               h1 v1 H21 z M17 49 h1 v1 H17 z M25 52 h1 v1 H25 z M26 64 h2 v1
+               H26 z M23 65 h1 v1 H23 z M61 65 h1 v1 H61 z M60 66 h1 v1 H60 z
+               M60 67 h1 v1 H60 z M16 75 h1 v1 H16 z M19 75 h1 v1 H19 z"/>
+      <path fill="#60301b"
+            d="M43 40 h3 v1 H43 z M25 43 h1 v1 H25 z M41 44 h1 v1 H41 z M41
+               45 h3 v1 H41 z M41 46 h3 v1 H41 z M40 47 h3 v1 H40 z M17 48 h1
+               v1 H17 z M18 49 h2 v1 H18 z M24 49 h2 v1 H24 z M40 50 h1 v1
+               H40 z M51 53 h1 v1 H51 z M52 55 h1 v1 H52 z M49 56 h1 v1 H49 z
+               M57 64 h1 v1 H57 z M56 65 h1 v1 H56 z M62 65 h1 v1 H62 z M56
+               66 h1 v1 H56 z M21 69 h1 v1 H21 z M21 70 h1 v1 H21 z M19 71 h2
+               v1 H19 z M14 72 h2 v1 H14 z M18 72 h2 v1 H18 z M14 73 h4 v1
+               H14 z M15 74 h3 v1 H15 z M15 75 h1 v1 H15 z"/>
+      <path fill="#714c1d"
+            d="M16 37 h1 v1 H16 z M16 38 h1 v1 H16 z M25 42 h1 v1 H25 z M47
+               43 h3 v1 H47 z M49 49 h1 v1 H49 z M17 50 h1 v1 H17 z M51 54 h1
+               v1 H51 z"/>
+      <path fill="#813f27"
+            d="M14 74 h1 v1 H14 z"/>
+      <path fill="#877b48"
+            d="M29 60 h1 v1 H29 z"/>
+      <path fill="#884a2b"
+            d="M26 42 h4 v1 H26 z M26 43 h4 v1 H26 z M37 43 h2 v1 H37 z M24
+               44 h6 v1 H24 z M37 44 h3 v1 H37 z M27 45 h3 v1 H27 z M33 45 h7
+               v1 H33 z M27 46 h1 v1 H27 z M27 47 h1 v1 H27 z M49 50 h3 v1
+               H49 z M49 51 h3 v1 H49 z M50 52 h2 v1 H50 z M50 53 h1 v1 H50 z
+               M53 53 h1 v1 H53 z M50 54 h1 v1 H50 z M53 54 h2 v1 H53 z M53
+               55 h2 v1 H53 z M52 56 h3 v1 H52 z M50 57 h5 v1 H50 z M50 58 h4
+               v1 H50 z M49 59 h3 v1 H49 z M49 60 h3 v1 H49 z M49 61 h3 v1
+               H49 z M49 62 h2 v1 H49 z M56 64 h1 v1 H56 z"/>
+      <path fill="#9d6820"
+            d="M23 44 h1 v1 H23 z M32 45 h1 v1 H32 z M32 46 h1 v1 H32 z M10
+               48 h1 v1 H10 z M38 48 h1 v1 H38 z M20 62 h2 v1 H20 z M16 69 h1
+               v1 H16 z M16 72 h1 v1 H16 z"/>
+      <path fill="#9f904b"
+            d="M10 46 h1 v1 H10 z M29 59 h1 v1 H29 z"/>
+      <path fill="#ad922b"
+            d="M50 42 h1 v1 H50 z M61 64 h1 v1 H61 z M18 66 h2 v1 H18 z M16
+               70 h1 v1 H16 z"/>
+      <path fill="#b36631"
+            d="M42 41 h4 v1 H42 z M32 42 h4 v1 H32 z M42 42 h4 v1 H42 z M32
+               43 h5 v1 H32 z M42 43 h4 v1 H42 z M32 44 h5 v1 H32 z M42 44 h2
+               v1 H42 z M23 45 h4 v1 H23 z M22 46 h5 v1 H22 z M22 47 h5 v1
+               H22 z M20 48 h5 v1 H20 z M20 49 h4 v1 H20 z M18 50 h5 v1 H18 z
+               M15 51 h9 v1 H15 z M15 52 h6 v1 H15 z M15 53 h6 v1 H15 z M15
+               54 h4 v1 H15 z M54 58 h1 v1 H54 z M52 59 h3 v1 H52 z M52 60 h3
+               v1 H52 z M52 61 h5 v1 H52 z M51 62 h6 v1 H51 z M51 63 h7 v1
+               H51 z M51 64 h5 v1 H51 z M53 65 h3 v1 H53 z M53 66 h3 v1 H53 z"/>
+      <path fill="#c2722e"
+            d="M25 48 h1 v1 H25 z M23 50 h1 v1 H23 z M48 50 h1 v1 H48 z"/>
+      <path fill="#ceb555"
+            d="M10 45 h1 v1 H10 z"/>
+      <path fill="#f0a412"
+            d="M63 20 h2 v1 H63 z M63 21 h2 v1 H63 z M62 22 h3 v1 H62 z M62
+               23 h3 v1 H62 z M62 24 h3 v1 H62 z M60 25 h5 v1 H60 z M60 26 h5
+               v1 H60 z M60 27 h5 v1 H60 z M60 28 h3 v1 H60 z M60 29 h3 v1
+               H60 z M60 30 h3 v1 H60 z M57 31 h6 v1 H57 z M57 32 h6 v1 H57 z
+               M57 33 h4 v1 H57 z M57 34 h4 v1 H57 z M55 35 h6 v1 H55 z M55
+               36 h6 v1 H55 z M53 37 h6 v1 H53 z M53 38 h2 v1 H53 z M40 39 h1
+               v1 H40 z M50 39 h5 v1 H50 z M23 40 h2 v1 H23 z M48 40 h4 v1
+               H48 z M55 40 h5 v1 H55 z M23 41 h2 v1 H23 z M39 41 h2 v1 H39 z
+               M47 41 h3 v1 H47 z M56 41 h1 v1 H56 z M59 41 h1 v1 H59 z M21
+               42 h2 v1 H21 z M21 43 h2 v1 H21 z M20 44 h1 v1 H20 z M47 44 h1
+               v1 H47 z M18 45 h3 v1 H18 z M17 46 h1 v1 H17 z M19 46 h1 v1
+               H19 z M33 46 h6 v1 H33 z M45 46 h1 v1 H45 z M16 47 h4 v1 H16 z
+               M30 47 h9 v1 H30 z M45 47 h1 v1 H45 z M11 48 h5 v1 H11 z M28
+               48 h4 v1 H28 z M36 48 h2 v1 H36 z M54 48 h2 v1 H54 z M28 49 h2
+               v1 H28 z M36 49 h2 v1 H36 z M54 49 h2 v1 H54 z M36 50 h1 v1
+               H36 z M41 50 h7 v1 H41 z M54 50 h2 v1 H54 z M36 51 h1 v1 H36 z
+               M45 51 h2 v1 H45 z M47 52 h3 v1 H47 z M47 53 h3 v1 H47 z M48
+               54 h2 v1 H48 z M47 55 h3 v1 H47 z M45 56 h1 v1 H45 z M46 57 h1
+               v1 H46 z M45 58 h1 v1 H45 z M45 59 h1 v1 H45 z M59 59 h1 v1
+               H59 z M42 60 h3 v1 H42 z M41 61 h1 v1 H41 z M43 61 h2 v1 H43 z
+               M42 62 h1 v1 H42 z M39 63 h1 v1 H39 z M41 63 h2 v1 H41 z M37
+               64 h2 v1 H37 z M40 64 h1 v1 H40 z M37 65 h4 v1 H37 z M36 66 h3
+               v1 H36 z M22 67 h1 v1 H22 z M35 67 h1 v1 H35 z M21 68 h1 v1
+               H21 z M32 68 h2 v1 H32 z M35 68 h1 v1 H35 z M19 69 h1 v1 H19 z
+               M30 69 h1 v1 H30 z M18 70 h2 v1 H18 z M25 70 h3 v1 H25 z M29
+               70 h4 v1 H29 z M17 71 h2 v1 H17 z M21 71 h2 v1 H21 z M24 71 h1
+               v1 H24 z M26 71 h5 v1 H26 z M17 72 h1 v1 H17 z M20 72 h6 v1
+               H20 z M19 73 h4 v1 H19 z M18 74 h4 v1 H18 z"/>
+      <path fill="#f1ac1b"
+            d="M62 19 h1 v1 H62 z M64 19 h1 v1 H64 z M62 20 h1 v1 H62 z M62
+               21 h1 v1 H62 z M43 24 h1 v1 H43 z M39 36 h1 v1 H39 z M28 37
+               h13 v1 H28 z M28 38 h13 v1 H28 z M50 38 h3 v1 H50 z M25 39 h15
+               v1 H25 z M37 40 h1 v1 H37 z M39 40 h2 v1 H39 z M55 41 h1 v1
+               H55 z M57 41 h2 v1 H57 z M63 42 h1 v1 H63 z M50 43 h1 v1 H50 z
+               M63 43 h1 v1 H63 z M63 44 h1 v1 H63 z M15 46 h2 v1 H15 z M18
+               46 h1 v1 H18 z M10 47 h6 v1 H10 z M16 48 h1 v1 H16 z M32 48 h1
+               v1 H32 z M26 50 h2 v1 H26 z M44 51 h1 v1 H44 z M47 51 h2 v1
+               H47 z M46 52 h1 v1 H46 z M46 53 h1 v1 H46 z M46 54 h2 v1 H46 z
+               M45 55 h2 v1 H45 z M46 56 h3 v1 H46 z M45 57 h1 v1 H45 z M46
+               58 h1 v1 H46 z M42 59 h3 v1 H42 z M46 59 h1 v1 H46 z M58 59 h1
+               v1 H58 z M58 60 h2 v1 H58 z M42 61 h1 v1 H42 z M41 62 h1 v1
+               H41 z M40 63 h1 v1 H40 z M64 63 h1 v1 H64 z M66 63 h1 v1 H66 z
+               M39 64 h1 v1 H39 z M22 65 h1 v1 H22 z M22 66 h1 v1 H22 z M35
+               66 h1 v1 H35 z M21 67 h1 v1 H21 z M31 67 h4 v1 H31 z M36 67 h1
+               v1 H36 z M20 68 h1 v1 H20 z M31 68 h1 v1 H31 z M34 68 h1 v1
+               H34 z M36 68 h1 v1 H36 z M18 69 h1 v1 H18 z M20 69 h1 v1 H20 z
+               M29 69 h1 v1 H29 z M31 69 h2 v1 H31 z M17 70 h1 v1 H17 z M20
+               70 h1 v1 H20 z M28 70 h1 v1 H28 z M16 71 h1 v1 H16 z M23 71 h1
+               v1 H23 z M25 71 h1 v1 H25 z M22 74 h1 v1 H22 z M18 75 h1 v1
+               H18 z"/>
+      <path fill="#fad657"
+            d="M59 6 h1 v1 H59 z M43 25 h1 v1 H43 z M33 31 h1 v1 H33 z M21 32
+               h4 v1 H21 z M26 32 h1 v1 H26 z M33 32 h2 v1 H33 z M36 32 h1 v1
+               H36 z M21 33 h3 v1 H21 z M40 33 h1 v1 H40 z M19 34 h3 v1 H19 z
+               M19 35 h3 v1 H19 z M36 35 h1 v1 H36 z M19 36 h2 v1 H19 z M17
+               37 h4 v1 H17 z M17 38 h2 v1 H17 z M14 39 h1 v1 H14 z M16 39 h1
+               v1 H16 z M18 39 h1 v1 H18 z M17 40 h1 v1 H17 z M14 41 h1 v1
+               H14 z M16 41 h1 v1 H16 z M14 42 h2 v1 H14 z M17 42 h2 v1 H17 z
+               M51 42 h1 v1 H51 z M58 42 h2 v1 H58 z M14 43 h4 v1 H14 z M61
+               43 h1 v1 H61 z M13 44 h1 v1 H13 z M16 44 h2 v1 H16 z M19 44 h1
+               v1 H19 z M11 45 h1 v1 H11 z M15 45 h1 v1 H15 z M65 45 h1 v1
+               H65 z M58 46 h1 v1 H58 z M63 46 h1 v1 H63 z M63 47 h1 v1 H63 z
+               M60 48 h1 v1 H60 z M63 48 h1 v1 H63 z M63 49 h1 v1 H63 z M28
+               50 h2 v1 H28 z M33 50 h1 v1 H33 z M63 50 h1 v1 H63 z M26 51 h2
+               v1 H26 z M39 51 h3 v1 H39 z M43 51 h1 v1 H43 z M63 51 h1 v1
+               H63 z M25 53 h1 v1 H25 z M34 53 h1 v1 H34 z M59 53 h2 v1 H59 z
+               M25 54 h1 v1 H25 z M34 54 h1 v1 H34 z M37 54 h1 v1 H37 z M24
+               55 h1 v1 H24 z M24 56 h1 v1 H24 z M24 57 h1 v1 H24 z M23 58 h1
+               v1 H23 z M22 59 h2 v1 H22 z M65 59 h2 v1 H65 z M32 60 h1 v1
+               H32 z M20 64 h1 v1 H20 z M24 64 h1 v1 H24 z M30 64 h3 v1 H30 z
+               M18 67 h3 v1 H18 z M18 68 h1 v1 H18 z M17 69 h1 v1 H17 z"/>
+      <path fill="#fcc933"
+            d="M53 4 h1 v1 H53 z M58 4 h1 v1 H58 z M53 5 h1 v1 H53 z M58 5 h1
+               v1 H58 z M60 6 h1 v1 H60 z M59 7 h2 v1 H59 z M59 8 h2 v1 H59 z
+               M59 9 h2 v1 H59 z M59 10 h4 v1 H59 z M61 11 h2 v1 H61 z M61 12
+               h2 v1 H61 z M61 13 h2 v1 H61 z M61 14 h2 v1 H61 z M61 15 h4 v1
+               H61 z M58 16 h7 v1 H58 z M58 17 h7 v1 H58 z M58 18 h7 v1 H58 z
+               M58 19 h4 v1 H58 z M63 19 h1 v1 H63 z M58 20 h4 v1 H58 z M55
+               21 h7 v1 H55 z M55 22 h7 v1 H55 z M43 23 h2 v1 H43 z M55 23 h7
+               v1 H55 z M44 24 h1 v1 H44 z M55 24 h7 v1 H55 z M44 25 h1 v1
+               H44 z M55 25 h5 v1 H55 z M53 26 h7 v1 H53 z M53 27 h7 v1 H53 z
+               M41 28 h2 v1 H41 z M53 28 h7 v1 H53 z M41 29 h2 v1 H41 z M53
+               29 h7 v1 H53 z M25 30 h9 v1 H25 z M41 30 h1 v1 H41 z M53 30 h7
+               v1 H53 z M25 31 h2 v1 H25 z M39 31 h3 v1 H39 z M50 31 h7 v1
+               H50 z M39 32 h3 v1 H39 z M50 32 h7 v1 H50 z M39 33 h1 v1 H39 z
+               M41 33 h1 v1 H41 z M48 33 h9 v1 H48 z M36 34 h3 v1 H36 z M41
+               34 h3 v1 H41 z M48 34 h9 v1 H48 z M39 35 h1 v1 H39 z M41 35 h3
+               v1 H41 z M48 35 h7 v1 H48 z M43 36 h1 v1 H43 z M46 36 h8 v1
+               H46 z M43 37 h10 v1 H43 z M43 38 h7 v1 H43 z M15 39 h1 v1 H15
+               z M47 39 h3 v1 H47 z M14 40 h2 v1 H14 z M36 40 h1 v1 H36 z M38
+               40 h1 v1 H38 z M47 40 h1 v1 H47 z M15 41 h1 v1 H15 z M12 42 h2
+               v1 H12 z M61 42 h1 v1 H61 z M12 43 h2 v1 H12 z M62 43 h1 v1
+               H62 z M48 44 h1 v1 H48 z M17 45 h1 v1 H17 z M47 45 h2 v1 H47 z
+               M62 45 h3 v1 H62 z M46 46 h11 v1 H46 z M64 46 h2 v1 H64 z M46
+               47 h11 v1 H46 z M64 47 h2 v1 H64 z M33 48 h1 v1 H33 z M35 48
+               h1 v1 H35 z M52 48 h2 v1 H52 z M56 48 h1 v1 H56 z M64 48 h2 v1
+               H64 z M33 49 h3 v1 H33 z M56 49 h3 v1 H56 z M64 49 h2 v1 H64 z
+               M34 50 h2 v1 H34 z M56 50 h3 v1 H56 z M64 50 h3 v1 H64 z M34
+               51 h2 v1 H34 z M42 51 h1 v1 H42 z M56 51 h3 v1 H56 z M64 51 h3
+               v1 H64 z M34 52 h2 v1 H34 z M38 52 h1 v1 H38 z M44 52 h2 v1
+               H44 z M56 52 h3 v1 H56 z M65 52 h2 v1 H65 z M24 53 h1 v1 H24 z
+               M43 53 h3 v1 H43 z M58 53 h1 v1 H58 z M65 53 h2 v1 H65 z M24
+               54 h1 v1 H24 z M36 54 h1 v1 H36 z M43 54 h3 v1 H43 z M58 54 h3
+               v1 H58 z M65 54 h2 v1 H65 z M35 55 h1 v1 H35 z M43 55 h1 v1
+               H43 z M58 55 h3 v1 H58 z M65 55 h2 v1 H65 z M35 56 h1 v1 H35 z
+               M40 56 h5 v1 H40 z M58 56 h3 v1 H58 z M65 56 h2 v1 H65 z M33
+               57 h2 v1 H33 z M40 57 h5 v1 H40 z M58 57 h3 v1 H58 z M65 57 h4
+               v1 H65 z M22 58 h1 v1 H22 z M33 58 h2 v1 H33 z M39 58 h6 v1
+               H39 z M58 58 h3 v1 H58 z M65 58 h4 v1 H65 z M39 59 h3 v1 H39 z
+               M60 59 h1 v1 H60 z M67 59 h2 v1 H67 z M39 60 h3 v1 H39 z M60
+               60 h3 v1 H60 z M67 60 h2 v1 H67 z M39 61 h2 v1 H39 z M60 61 h3
+               v1 H60 z M67 61 h2 v1 H67 z M37 62 h4 v1 H37 z M60 62 h3 v1
+               H60 z M67 62 h2 v1 H67 z M20 63 h2 v1 H20 z M33 63 h6 v1 H33 z
+               M60 63 h4 v1 H60 z M65 63 h1 v1 H65 z M67 63 h2 v1 H67 z M33
+               64 h4 v1 H33 z M62 64 h7 v1 H62 z M30 65 h7 v1 H30 z M63 65 h4
+               v1 H63 z M29 66 h6 v1 H29 z M63 66 h4 v1 H63 z M27 67 h4 v1
+               H27 z M19 68 h1 v1 H19 z M23 68 h8 v1 H23 z M23 69 h6 v1 H23 z
+               M22 70 h3 v1 H22 z M15 71 h1 v1 H15 z M18 73 h1 v1 H18 z"/>
+      <path fill="#fce273"
+            d="M25 32 h1 v1 H25 z M35 32 h1 v1 H35 z M27 33 h7 v1 H27 z M18
+               34 h1 v1 H18 z M27 34 h9 v1 H27 z M18 35 h1 v1 H18 z M25 35
+               h11 v1 H25 z M37 35 h2 v1 H37 z M18 36 h1 v1 H18 z M25 36 h1
+               v1 H25 z M27 36 h1 v1 H27 z M30 36 h9 v1 H30 z M21 37 h4 v1
+               H21 z M21 38 h3 v1 H21 z M17 39 h1 v1 H17 z M21 39 h2 v1 H21 z
+               M16 40 h1 v1 H16 z M18 40 h5 v1 H18 z M17 41 h5 v1 H17 z M16
+               42 h1 v1 H16 z M19 42 h2 v1 H19 z M52 42 h6 v1 H52 z M18 43 h3
+               v1 H18 z M51 43 h6 v1 H51 z M14 44 h2 v1 H14 z M18 44 h1 v1
+               H18 z M49 44 h6 v1 H49 z M12 45 h3 v1 H12 z M16 45 h1 v1 H16 z
+               M49 45 h6 v1 H49 z M11 46 h4 v1 H11 z M57 46 h1 v1 H57 z M59
+               46 h1 v1 H59 z M57 47 h3 v1 H57 z M57 48 h3 v1 H57 z M61 48 h2
+               v1 H61 z M30 49 h2 v1 H30 z M59 49 h4 v1 H59 z M30 50 h3 v1
+               H30 z M59 50 h4 v1 H59 z M28 51 h6 v1 H28 z M59 51 h4 v1 H59 z
+               M26 52 h5 v1 H26 z M39 52 h5 v1 H39 z M59 52 h6 v1 H59 z M26
+               53 h3 v1 H26 z M38 53 h5 v1 H38 z M61 53 h4 v1 H61 z M26 54 h2
+               v1 H26 z M30 54 h1 v1 H30 z M33 54 h1 v1 H33 z M38 54 h5 v1
+               H38 z M61 54 h4 v1 H61 z M25 55 h1 v1 H25 z M28 55 h2 v1 H28 z
+               M36 55 h7 v1 H36 z M61 55 h4 v1 H61 z M36 56 h4 v1 H36 z M61
+               56 h4 v1 H61 z M35 57 h5 v1 H35 z M61 57 h4 v1 H61 z M35 58 h4
+               v1 H35 z M61 58 h4 v1 H61 z M33 59 h1 v1 H33 z M35 59 h4 v1
+               H35 z M61 59 h4 v1 H61 z M22 60 h1 v1 H22 z M35 60 h4 v1 H35 z
+               M63 60 h4 v1 H63 z M22 61 h1 v1 H22 z M36 61 h1 v1 H36 z M38
+               61 h1 v1 H38 z M63 61 h4 v1 H63 z M22 62 h2 v1 H22 z M36 62 h1
+               v1 H36 z M63 62 h4 v1 H63 z M22 63 h3 v1 H22 z M21 64 h3 v1
+               H21 z M20 65 h2 v1 H20 z M20 66 h2 v1 H20 z"/>
+      <path fill="#fcec8e"
+            d="M54 4 h2 v1 H54 z M54 5 h1 v1 H54 z M51 6 h1 v1 H51 z M53 6 h2
+               v1 H53 z M58 6 h1 v1 H58 z M52 7 h4 v1 H52 z M51 8 h1 v1 H51 z
+               M53 8 h1 v1 H53 z M55 8 h1 v1 H55 z M58 8 h1 v1 H58 z M51 9 h2
+               v1 H51 z M57 9 h1 v1 H57 z M49 10 h4 v1 H49 z M57 10 h2 v1 H57
+               z M49 11 h1 v1 H49 z M54 11 h4 v1 H54 z M59 11 h1 v1 H59 z M49
+               12 h1 v1 H49 z M54 12 h2 v1 H54 z M57 12 h1 v1 H57 z M60 12 h1
+               v1 H60 z M49 13 h2 v1 H49 z M54 13 h1 v1 H54 z M56 13 h1 v1
+               H56 z M58 13 h3 v1 H58 z M47 14 h4 v1 H47 z M54 14 h3 v1 H54 z
+               M59 14 h1 v1 H59 z M47 15 h2 v1 H47 z M51 15 h7 v1 H51 z M59
+               15 h1 v1 H59 z M47 16 h2 v1 H47 z M51 16 h3 v1 H51 z M55 16 h1
+               v1 H55 z M47 17 h2 v1 H47 z M51 17 h6 v1 H51 z M47 18 h11 v1
+               H47 z M46 19 h8 v1 H46 z M55 19 h3 v1 H55 z M45 20 h3 v1 H45 z
+               M49 20 h6 v1 H49 z M45 21 h10 v1 H45 z M46 22 h3 v1 H46 z M50
+               22 h5 v1 H50 z M46 23 h2 v1 H46 z M49 23 h6 v1 H49 z M45 24 h2
+               v1 H45 z M48 24 h7 v1 H48 z M45 25 h4 v1 H45 z M50 25 h5 v1
+               H50 z M43 26 h4 v1 H43 z M49 26 h1 v1 H49 z M51 26 h2 v1 H51 z
+               M43 27 h10 v1 H43 z M43 28 h1 v1 H43 z M46 28 h2 v1 H46 z M49
+               28 h4 v1 H49 z M43 29 h10 v1 H43 z M42 30 h1 v1 H42 z M44 30
+               h7 v1 H44 z M52 30 h1 v1 H52 z M43 31 h7 v1 H43 z M30 32 h1 v1
+               H30 z M32 32 h1 v1 H32 z M42 32 h2 v1 H42 z M45 32 h5 v1 H45 z
+               M43 33 h5 v1 H43 z M44 34 h4 v1 H44 z M44 35 h2 v1 H44 z M47
+               35 h1 v1 H47 z M26 36 h1 v1 H26 z M28 36 h2 v1 H28 z M44 36 h1
+               v1 H44 z M25 37 h3 v1 H25 z M24 38 h4 v1 H24 z M23 39 h2 v1
+               H23 z M22 41 h1 v1 H22 z M32 49 h1 v1 H32 z M31 52 h3 v1 H31 z
+               M29 53 h5 v1 H29 z M31 54 h2 v1 H31 z M30 55 h3 v1 H30 z M25
+               56 h1 v1 H25 z M28 56 h5 v1 H28 z M25 57 h1 v1 H25 z M28 57 h3
+               v1 H28 z M24 58 h1 v1 H24 z M26 58 h5 v1 H26 z M24 59 h1 v1
+               H24 z M26 59 h3 v1 H26 z M32 59 h1 v1 H32 z M34 59 h1 v1 H34 z
+               M25 60 h4 v1 H25 z M33 60 h2 v1 H33 z M23 61 h5 v1 H23 z M30
+               61 h6 v1 H30 z M37 61 h1 v1 H37 z M24 62 h2 v1 H24 z M30 62 h6
+               v1 H30 z M25 63 h1 v1 H25 z M28 63 h5 v1 H28 z M28 64 h2 v1
+               H28 z M26 65 h4 v1 H26 z M25 66 h4 v1 H25 z M25 67 h2 v1 H25 z"/>
+      <path fill="#fcf3b4"
+            d="M27 31 h6 v1 H27 z M27 32 h3 v1 H27 z M31 32 h1 v1 H31 z M34
+               33 h2 v1 H34 z M23 35 h1 v1 H23 z M58 43 h2 v1 H58 z M12 44 h1
+               v1 H12 z M59 44 h1 v1 H59 z M61 44 h1 v1 H61 z M57 45 h1 v1
+               H57 z M59 45 h2 v1 H59 z M60 46 h2 v1 H60 z M60 47 h2 v1 H60 z"/>
+      <path fill="#fcf9d9"
+            d="M53 9 h3 v1 H53 z M53 10 h3 v1 H53 z M51 11 h3 v1 H51 z M51 12
+               h3 v1 H51 z M51 13 h3 v1 H51 z M51 14 h3 v1 H51 z M49 15 h2 v1
+               H49 z M49 16 h2 v1 H49 z M49 17 h2 v1 H49 z M24 33 h3 v1 H24 z
+               M36 33 h1 v1 H36 z M22 34 h5 v1 H22 z M22 35 h1 v1 H22 z M24
+               35 h1 v1 H24 z M21 36 h4 v1 H21 z M19 38 h2 v1 H19 z M19 39 h2
+               v1 H19 z M57 43 h1 v1 H57 z M55 44 h4 v1 H55 z M60 44 h1 v1
+               H60 z M55 45 h2 v1 H55 z M58 45 h1 v1 H58 z M61 45 h1 v1 H61 z
+               M62 46 h1 v1 H62 z M62 47 h1 v1 H62 z M28 54 h2 v1 H28 z M26
+               55 h2 v1 H26 z M26 56 h2 v1 H26 z M26 57 h2 v1 H26 z M25 58 h1
+               v1 H25 z M25 59 h1 v1 H25 z M23 60 h2 v1 H23 z"/>
+      <path fill="#fdd33c"
+            d="M41 27 h2 v1 H41 z M54 36 h1 v1 H54 z M60 42 h1 v1 H60 z M62
+               42 h1 v1 H62 z M60 43 h1 v1 H60 z M62 44 h1 v1 H62 z M34 48 h1
+               v1 H34 z M44 55 h1 v1 H44 z M31 59 h1 v1 H31 z M31 60 h1 v1
+               H31 z M22 69 h1 v1 H22 z"/>
+      <path fill="#fdf094"
+            d="M56 4 h2 v1 H56 z M55 5 h3 v1 H55 z M52 6 h1 v1 H52 z M55 6 h3
+               v1 H55 z M51 7 h1 v1 H51 z M56 7 h3 v1 H56 z M52 8 h1 v1 H52 z
+               M54 8 h1 v1 H54 z M56 8 h2 v1 H56 z M56 9 h1 v1 H56 z M58 9 h1
+               v1 H58 z M56 10 h1 v1 H56 z M50 11 h1 v1 H50 z M58 11 h1 v1
+               H58 z M60 11 h1 v1 H60 z M50 12 h1 v1 H50 z M56 12 h1 v1 H56 z
+               M58 12 h2 v1 H58 z M55 13 h1 v1 H55 z M57 13 h1 v1 H57 z M57
+               14 h2 v1 H57 z M60 14 h1 v1 H60 z M58 15 h1 v1 H58 z M60 15 h1
+               v1 H60 z M54 16 h1 v1 H54 z M56 16 h2 v1 H56 z M57 17 h1 v1
+               H57 z M45 19 h1 v1 H45 z M54 19 h1 v1 H54 z M48 20 h1 v1 H48 z
+               M55 20 h3 v1 H55 z M45 22 h1 v1 H45 z M49 22 h1 v1 H49 z M45
+               23 h1 v1 H45 z M48 23 h1 v1 H48 z M47 24 h1 v1 H47 z M49 25 h1
+               v1 H49 z M47 26 h2 v1 H47 z M50 26 h1 v1 H50 z M44 28 h2 v1
+               H44 z M48 28 h1 v1 H48 z M43 30 h1 v1 H43 z M51 30 h1 v1 H51 z
+               M42 31 h1 v1 H42 z M44 32 h1 v1 H44 z M42 33 h1 v1 H42 z M46
+               35 h1 v1 H46 z M45 36 h1 v1 H45 z M26 62 h2 v1 H26 z"/>
+    </symbol>
+    <symbol id="pear" viewBox="0 0 512 512"
+            shape-rendering="crispEdges">
+      <path fill="#080504"
+            d="M244 112 V80 h12 V48 h16 V32 h32 v24 h-16 v24 h-16 v32 z"/>
+      <path fill="#a45d31"
+            d="M256 104 V80 h16 V56 h16 v16 h-16 v32 z"/>
+      <path fill="#080504"
+            d="M268 88 V64 h16 V48 h24 V32 h72 v16 h16 v24 h-16 v16 h-32 v16
+               h-80 z"/>
+      <path fill="#438d39"
+            d="M284 72 h16 V56 h24 V48 h56 v16 h-32 v16 h-64 z"/>
+      <path fill="#8acb4b"
+            d="M324 48 h48 v8 h-24 v8 h-32 V56 h8 z"/>
+      <path fill="#080504"
+            d="M224 96 h64 v16 h24 v24 h16 v48 h16 v32 h16 v24 h24 v24 h16
+               v24 h16 v32 h16 v64 h-16 v32 h-16 v24 h-24 v24 h-40 v16 H176
+               v-16 h-40 v-24 h-24 v-24 H96 v-32 H80 v-64 h16 v-32 h16 v-24
+               h16 v-24 h24 v-24 h16 v-32 h16 v-48 h16 v-24 h24 z"/>
+      <path fill="#e6a51a"
+            d="M224 112 h64 v16 h24 v24 h8 v48 h16 v32 h16 v24 h24 v24 h16
+               v24 h16 v32 h8 v48 h-8 v32 h-16 v24 h-24 v16 h-32 v8 H176 v-8
+               h-32 v-16 h-24 v-24 h-16 v-32 h-8 v-48 h8 v-32 h16 v-24 h16
+               v-24 h24 v-24 h16 v-32 h16 v-48 h8 v-24 h24 z"/>
+      <path fill="#fbc52a"
+            d="M224 112 h56 v16 h24 v24 h8 v48 h16 v32 h16 v24 h24 v24 h16
+               v24 h16 v32 h8 v32 h-16 v32 h-16 v24 h-32 v16 h-48 v8 h-96 v-8
+               h-32 v-16 h-24 v-24 h-16 v-32 h-8 v-32 h8 v-32 h16 v-24 h16
+               v-24 h24 v-24 h16 v-32 h16 v-48 h8 v-24 h24 z"/>
+      <path fill="#ffdf62"
+            d="M224 128 h40 v16 h24 v32 h8 v48 h16 v32 h16 v24 h24 v24 h16
+               v32 h8 v32 h-16 v32 h-24 v16 h-40 v8 h-96 v-8 h-32 v-16 h-16
+               v-24 h-16 v-48 h8 v-32 h16 v-24 h24 v-24 h16 v-32 h16 v-48 h8
+               v-24 h8 z"/>
+      <path fill="#ffec94"
+            d="M224 144 h32 v16 h16 v32 h8 v48 h16 v32 h16 v16 h-24 v16 h-32
+               v24 h-24 v32 h-16 v40 h-40 v-16 h-16 v-24 h-8 v-32 h8 v-24 h16
+               v-24 h24 v-24 h16 v-32 h8 z"/>
+      <path fill="#fff7c9"
+            d="M224 152 h24 v24 h-8 v32 h-16 v24 h-16 v-32 h8 v-32 h8 z M184
+               248 h16 v24 h-16 z M160 280 h16 v24 h-16 z"/>
+      <path fill="none" stroke="#080504" stroke-width="8" stroke-linejoin="miter"
+            d="M224 96 h64 v16 h24 v24 h16 v48 h16 v32 h16 v24 h24 v24 h16
+               v24 h16 v32 h16 v64 h-16 v32 h-16 v24 h-24 v24 h-40 v16 H176
+               v-16 h-40 v-24 h-24 v-24 H96 v-32 H80 v-64 h16 v-32 h16 v-24
+               h16 v-24 h24 v-24 h16 v-32 h16 v-48 h16 v-24 h24 z"/>
+    </symbol>
+    <symbol id="orange" viewBox="0 0 512 512"
+            shape-rendering="crispEdges">
+      <path fill="#080504"
+            d="M244 112 V80 h12 V56 h16 V40 h24 v24 h-16 v24 h-16 v24 z"/>
+      <path fill="#a45d31"
+            d="M256 104 V80 h16 V56 h16 v16 h-16 v32 z"/>
+      <path fill="#080504"
+            d="M264 96 V72 h16 V56 h16 V40 h24 V24 h64 v16 h16 v24 h-16 v16
+               h-24 v16 h-32 v16 h-48 V96 z"/>
+      <path fill="#39843a"
+            d="M280 80 h16 V64 h16 V48 h24 V40 h48 v24 h-24 v16 h-32 v16 h-48
+               z"/>
+      <path fill="#67b548"
+            d="M312 64 V48 h24 V40 h40 v8 h-24 v16 h-24 v16 h-32 V64 z"/>
+      <path fill="#a5da63"
+            d="M336 48 h32 v8 h-24 v8 h-16 v-8 h8 z"/>
+      <path fill="#080504"
+            d="M176 96 h160 v16 h40 v16 h24 v24 h24 v32 h16 v40 h16 v112 h-16
+               v40 h-16 v32 h-24 v24 h-24 v16 h-40 v16 H176 v-16 h-40 v-16
+               h-24 v-24 H88 v-32 H72 v-40 H56 V224 h16 v-40 h16 v-32 h24
+               v-24 h24 v-16 h40 z"/>
+      <path fill="#dc6909"
+            d="M176 112 h160 v16 h40 v16 h24 v24 h16 v32 h16 v32 h8 v96 h-8
+               v40 h-16 v32 h-24 v24 h-24 v8 h-40 v16 H184 v-16 h-40 v-8 h-24
+               v-24 h-16 v-32 H88 v-40 h-8 v-96 h8 v-32 h16 v-32 h16 v-24 h24
+               v-16 h32 z"/>
+      <path fill="#ff9814"
+            d="M176 112 h160 v16 h40 v16 h24 v24 h16 v32 h16 v32 h8 v80 h-8
+               v32 h-16 v32 h-16 v24 h-24 v16 h-40 v8 H184 v-8 h-40 v-16 h-24
+               v-24 h-16 v-32 H88 v-40 h-8 v-80 h8 v-32 h16 v-32 h16 v-24 h24
+               v-16 h32 z"/>
+      <path fill="#ffb72c"
+            d="M176 128 h144 v16 h40 v16 h24 v24 h16 v32 h16 v32 h8 v56 h-8
+               v32 h-16 v24 h-16 v24 h-24 v16 h-40 v8 H192 v-8 h-40 v-16 h-24
+               v-24 h-16 v-32 h-8 v-32 H96 v-56 h8 v-32 h16 v-32 h16 v-24 h24
+               v-16 h16 z"/>
+      <path fill="#ffd664"
+            d="M176 144 h112 v16 h32 v16 h24 v24 h16 v32 h8 v48 h-16 v24 h-24
+               v16 h-32 v16 h-48 v16 h-72 v-16 h-32 v-24 h-16 v-32 h-8 v-48
+               h8 v-32 h16 v-24 h16 v-16 h16 z"/>
+      <path fill="#fff1b1"
+            d="M176 160 h48 v16 h-24 v16 h-24 v24 h-16 v32 h-16 v-48 h16 v-24
+               h16 z"/>
+      <path fill="#fffde0"
+            d="M192 160 h24 v24 h-24 z M144 248 h16 v24 h-16 z"/>
+      <path fill="#ffca50"
+            d="M296 184 h16 v16 h-16 z M344 240 h16 v16 h-16 z M312 352 h16
+               v16 h-16 z M160 320 h16 v16 h-16 z"/>
+      <path fill="none" stroke="#080504" stroke-width="8" stroke-linejoin="miter"
+            d="M176 96 h160 v16 h40 v16 h24 v24 h24 v32 h16 v40 h16 v112 h-16
+               v40 h-16 v32 h-24 v24 h-24 v16 h-40 v16 H176 v-16 h-40 v-16
+               h-24 v-24 H88 v-32 H72 v-40 H56 V224 h16 v-40 h16 v-32 h24
+               v-24 h24 v-16 h40 z"/>
+    </symbol>
+  </defs>
+
+  <rect x="1" y="1" width="1198" height="318"
+        fill="url(#background)" stroke="#30302d" stroke-width="2"/>
+  <g shape-rendering="crispEdges">
+    <path d="M2 238h24v-16h24v-16h48v16h40v16h48v-16h72v16h48v16h64v16h64
+             v-16h32v-16h32v-16h48v32h32v16h80v16h64v-16h64v-16h96v16h96
+             v-16h64v-16h80v-16h76v96H2z"
+          fill="#242a25" opacity=".42"/>
+    <path d="M2 270h72v-16h64v16h48v16h96v-16h64v16h64v16h112v-16h64v-16
+             h48v16h64v16h128v-16h64v-16h80v16h80v-16h64v-16h84v64H2z"
+          fill="#2b312b" opacity=".32"/>
+    <path d="M18 238h8v8h-8zM106 286h24v8h-24zM330 270h16v8h-16z
+             M474 270h16v8h-16zM514 238h16v8h-16zM594 294h16v8h-16z
+             M746 286h24v8h-24zM866 302h16v8h-16zM1050 294h24v8h-24z
+             M1166 254h16v8h-16z"
+          fill="#aaa7a0" opacity=".08"/>
+    <rect x="2" y="2" width="1196" height="316" fill="url(#pixels)"/>
+    <path d="M2 2h48v4H6v32H2zM1194 282h4v36h-48v-4h44z"
+          fill="#ffa10b"/>
+  </g>
+
+  <g aria-hidden="true">
+    <path d="M48 221h464" stroke="#30302d"/>
+    <use xlink:href="#progress-complete" x="49" y="246"/>
+    <use xlink:href="#progress-complete" x="86" y="246"/>
+    <use xlink:href="#progress-complete" x="123" y="246"/>
+    <use xlink:href="#progress-complete" x="160" y="246"/>
+    <use xlink:href="#progress-cell" x="197" y="246"/>
+    <use xlink:href="#progress-cell" x="234" y="246"/>
+    <use xlink:href="#progress-cell" x="271" y="246"/>
+    <rect x="158" y="244" width="33" height="28" fill="none" stroke="#ffa10b"/>
+  </g>
+
+  <!-- Надписи — контуры Departure Mono, чтобы SVG не загружал шрифт.
+       Лицензия: src/static_dev/detections/fonts/DepartureMono-LICENSE.txt. -->
+  <path aria-label="Pylemos" fill="#ffa10b"
+        transform="translate(46 155)"
+        d="M8 -64 V0 H16 V-24 H40 V-32 H16 V-56 H40 V-64 Z M40 -56 V-32 H48
+           V-56 Z M64 -48 V-24 H72 V-48 Z M96 -48 V-24 H104 V-48 Z M80 -8 V8
+           H88 V-8 Z M80 8 H64 V16 H80 Z M88 -24 V-8 H96 V-24 Z M72 -24 V-8
+           H80 V-24 Z M136 -56 V-8 H120 V0 H160 V-8 H144 V-64 H120 V-56 Z
+           M184 -48 V-40 H208 V-48 Z M176 -40 V-8 H184 V-24 H216 V-40 H208
+           V-32 H184 V-40 Z M184 -8 V0 H208 V-8 Z M208 -16 V-8 H216 V-16 Z
+           M232 -48 V0 H240 V-40 H248 V-48 Z M248 -40 V0 H256 V-40 Z M264 -40
+           V-48 H256 V-40 Z M264 -40 V0 H272 V-40 Z M296 -48 V-40 H320 V-48 Z
+           M320 -40 V-8 H328 V-40 Z M288 -40 V-8 H296 V-40 Z M296 -8 V0 H320
+           V-8 Z M376 -8 H352 V0 H376 Z M352 -8 V-16 H344 V-8 Z M376 -48 H352
+           V-40 H376 Z M344 -40 V-32 H352 V-40 Z M352 -32 V-24 H376 V-32 Z
+           M376 -24 V-8 H384 V-24 Z M376 -40 V-32 H384 V-40 Z"/>
+  <path aria-label="Дневник фруктовых перекусов" fill="#f5f2eb"
+        transform="translate(48 199)"
+        d="M2.45 -2.45 H0 V4.91 H2.45 V0 H14.73 V4.91 H17.18 V-2.45 H14.73
+           V-19.64 H4.91 V-7.36 H7.36 V-17.18 H12.27 V-2.45 H4.91 V-7.36
+           H2.45 Z M19.64 -14.73 V0 H22.09 V-7.36 H29.45 V0 H31.91 V-14.73
+           H29.45 V-9.82 H22.09 V-14.73 Z M39.27 -14.73 V-12.27 H46.64
+           V-14.73 Z M36.82 -12.27 V-2.45 H39.27 V-7.36 H49.09 V-12.27 H46.64
+           V-9.82 H39.27 V-12.27 Z M39.27 -2.45 V0 H46.64 V-2.45 Z M46.64
+           -4.91 V-2.45 H49.09 V-4.91 Z M54 -14.73 V0 H63.82 V-2.45 H56.45
+           V-7.36 H63.82 V-9.82 H56.45 V-12.27 H63.82 V-14.73 Z M63.82 -7.36
+           V-2.45 H66.27 V-7.36 Z M63.82 -12.27 V-9.82 H66.27 V-12.27 Z
+           M71.18 -14.73 V0 H73.64 V-7.36 H81 V0 H83.45 V-14.73 H81 V-9.82
+           H73.64 V-14.73 Z M88.36 -14.73 V0 H90.82 V-4.91 H93.27 V-7.36
+           H90.82 V-14.73 Z M98.18 -9.82 V0 H100.64 V-14.73 H98.18 V-12.27
+           H95.73 V-9.82 Z M93.27 -9.82 V-7.36 H95.73 V-9.82 Z M105.55 -14.73
+           V0 H108 V-4.91 H112.91 V-9.82 H110.45 V-7.36 H108 V-14.73 Z
+           M112.91 -4.91 V-2.45 H115.36 V-4.91 Z M115.36 -2.45 V0 H117.82
+           V-2.45 Z M112.91 -12.27 V-9.82 H115.36 V-12.27 Z M115.36 -14.73
+           V-12.27 H117.82 V-14.73 Z M139.91 -12.27 V-2.45 H142.36 V-12.27 Z
+           M144.82 -14.73 H142.36 V-12.27 H144.82 V-2.45 H142.36 V0 H144.82
+           V4.91 H147.27 V0 H149.73 V-2.45 H147.27 V-12.27 H149.73 V-14.73
+           H147.27 V-19.64 H144.82 Z M149.73 -12.27 V-2.45 H152.18 V-12.27 Z
+           M157.09 -14.73 V4.91 H159.55 V-2.45 H162 V-4.91 H159.55 V-9.82
+           H162 V-12.27 H159.55 V-14.73 Z M162 -14.73 V-12.27 H166.91 V-14.73
+           Z M166.91 -12.27 V-2.45 H169.36 V-12.27 Z M162 -2.45 V0 H166.91
+           V-2.45 Z M174.27 -14.73 V-7.36 H176.73 V-14.73 Z M184.09 -14.73
+           V-7.36 H186.55 V-14.73 Z M179.18 -2.45 V2.45 H181.64 V-2.45 Z
+           M179.18 2.45 H174.27 V4.91 H179.18 Z M181.64 -7.36 V-2.45 H184.09
+           V-7.36 Z M176.73 -7.36 V-2.45 H179.18 V-7.36 Z M191.45 -14.73 V0
+           H193.91 V-4.91 H198.82 V-9.82 H196.36 V-7.36 H193.91 V-14.73 Z
+           M198.82 -4.91 V-2.45 H201.27 V-4.91 Z M201.27 -2.45 V0 H203.73
+           V-2.45 Z M198.82 -12.27 V-9.82 H201.27 V-12.27 Z M201.27 -14.73
+           V-12.27 H203.73 V-14.73 Z M208.64 -14.73 V-12.27 H213.55 V0 H216
+           V-12.27 H220.91 V-14.73 Z M228.27 -14.73 V-12.27 H235.64 V-14.73 Z
+           M235.64 -12.27 V-2.45 H238.09 V-12.27 Z M225.82 -12.27 V-2.45
+           H228.27 V-12.27 Z M228.27 -2.45 V0 H235.64 V-2.45 Z M243 -14.73 V0
+           H252.82 V-2.45 H245.45 V-7.36 H252.82 V-9.82 H245.45 V-12.27
+           H252.82 V-14.73 Z M252.82 -7.36 V-2.45 H255.27 V-7.36 Z M252.82
+           -12.27 V-9.82 H255.27 V-12.27 Z M260.18 -14.73 V0 H265.09 V-2.45
+           H262.64 V-7.36 H265.09 V-9.82 H262.64 V-14.73 Z M265.09 -7.36
+           V-2.45 H267.55 V-7.36 Z M270 -14.73 V0 H272.45 V-14.73 Z M277.36
+           -14.73 V-12.27 H279.82 V-14.73 Z M287.18 -14.73 V-12.27 H289.64
+           V-14.73 Z M277.36 -4.91 V0 H279.82 V-4.91 Z M284.73 -12.27 V-9.82
+           H287.18 V-12.27 Z M279.82 -12.27 V-9.82 H282.27 V-12.27 Z M282.27
+           -9.82 V-7.36 H284.73 V-9.82 Z M279.82 -7.36 V-4.91 H282.27 V-7.36
+           Z M284.73 -7.36 V-4.91 H287.18 V-7.36 Z M287.18 -4.91 V0 H289.64
+           V-4.91 Z M311.73 -14.73 V0 H314.18 V-12.27 H321.55 V0 H324 V-14.73
+           Z M331.36 -14.73 V-12.27 H338.73 V-14.73 Z M328.91 -12.27 V-2.45
+           H331.36 V-7.36 H341.18 V-12.27 H338.73 V-9.82 H331.36 V-12.27 Z
+           M331.36 -2.45 V0 H338.73 V-2.45 Z M338.73 -4.91 V-2.45 H341.18
+           V-4.91 Z M346.09 -14.73 V4.91 H348.55 V-2.45 H351 V-4.91 H348.55
+           V-9.82 H351 V-12.27 H348.55 V-14.73 Z M351 -14.73 V-12.27 H355.91
+           V-14.73 Z M355.91 -12.27 V-2.45 H358.36 V-12.27 Z M351 -2.45 V0
+           H355.91 V-2.45 Z M365.73 -14.73 V-12.27 H373.09 V-14.73 Z M363.27
+           -12.27 V-2.45 H365.73 V-7.36 H375.55 V-12.27 H373.09 V-9.82
+           H365.73 V-12.27 Z M365.73 -2.45 V0 H373.09 V-2.45 Z M373.09 -4.91
+           V-2.45 H375.55 V-4.91 Z M380.45 -14.73 V0 H382.91 V-4.91 H387.82
+           V-9.82 H385.36 V-7.36 H382.91 V-14.73 Z M387.82 -4.91 V-2.45
+           H390.27 V-4.91 Z M390.27 -2.45 V0 H392.73 V-2.45 Z M387.82 -12.27
+           V-9.82 H390.27 V-12.27 Z M390.27 -14.73 V-12.27 H392.73 V-14.73 Z
+           M397.64 -14.73 V-7.36 H400.09 V-14.73 Z M407.45 -14.73 V-7.36
+           H409.91 V-14.73 Z M402.55 -2.45 V2.45 H405 V-2.45 Z M402.55 2.45
+           H397.64 V4.91 H402.55 Z M405 -7.36 V-2.45 H407.45 V-7.36 Z M400.09
+           -7.36 V-2.45 H402.55 V-7.36 Z M417.27 -14.73 V-12.27 H424.64
+           V-14.73 Z M414.82 -12.27 V-2.45 H417.27 V-12.27 Z M417.27 -2.45 V0
+           H424.64 V-2.45 Z M424.64 -12.27 V-9.82 H427.09 V-12.27 Z M424.64
+           -4.91 V-2.45 H427.09 V-4.91 Z M434.45 -14.73 V-12.27 H441.82
+           V-14.73 Z M441.82 -12.27 V-2.45 H444.27 V-12.27 Z M432 -12.27
+           V-2.45 H434.45 V-12.27 Z M434.45 -2.45 V0 H441.82 V-2.45 Z M449.18
+           -14.73 V0 H459 V-2.45 H451.64 V-7.36 H459 V-9.82 H451.64 V-12.27
+           H459 V-14.73 Z M459 -7.36 V-2.45 H461.45 V-7.36 Z M459 -12.27
+           V-9.82 H461.45 V-12.27 Z"/>
+  <path aria-label="Коллекция недели" fill="#f5f2eb"
+        transform="translate(568 83)"
+        d="M2.45 -19.64 V0 H4.91 V-9.82 H9.82 V-12.27 H4.91 V-19.64 Z M12.27
+           -19.64 V-17.18 H14.73 V-19.64 Z M9.82 -17.18 V-12.27 H12.27
+           V-17.18 Z M12.27 -4.91 V-9.82 H9.82 V-4.91 Z M12.27 -4.91 V0
+           H14.73 V-4.91 Z M22.09 -14.73 V-12.27 H29.45 V-14.73 Z M29.45
+           -12.27 V-2.45 H31.91 V-12.27 Z M19.64 -12.27 V-2.45 H22.09 V-12.27
+           Z M22.09 -2.45 V0 H29.45 V-2.45 Z M36.82 -4.91 V0 H39.27 V-4.91 Z
+           M39.27 -14.73 V-4.91 H41.73 V-12.27 H46.64 V0 H49.09 V-14.73 Z M54
+           -4.91 V0 H56.45 V-4.91 Z M56.45 -14.73 V-4.91 H58.91 V-12.27
+           H63.82 V0 H66.27 V-14.73 Z M73.64 -14.73 V-12.27 H81 V-14.73 Z
+           M71.18 -12.27 V-2.45 H73.64 V-7.36 H83.45 V-12.27 H81 V-9.82
+           H73.64 V-12.27 Z M73.64 -2.45 V0 H81 V-2.45 Z M81 -4.91 V-2.45
+           H83.45 V-4.91 Z M88.36 -14.73 V0 H90.82 V-4.91 H95.73 V-9.82
+           H93.27 V-7.36 H90.82 V-14.73 Z M95.73 -4.91 V-2.45 H98.18 V-4.91 Z
+           M98.18 -2.45 V0 H100.64 V-2.45 Z M95.73 -12.27 V-9.82 H98.18
+           V-12.27 Z M98.18 -14.73 V-12.27 H100.64 V-14.73 Z M105.55 -14.73
+           V0 H117.82 V4.91 H120.27 V-2.45 H117.82 V-14.73 H115.36 V-2.45
+           H108 V-14.73 Z M122.73 -14.73 V0 H125.18 V-4.91 H127.64 V-7.36
+           H125.18 V-14.73 Z M132.55 -9.82 V0 H135 V-14.73 H132.55 V-12.27
+           H130.09 V-9.82 Z M127.64 -9.82 V-7.36 H130.09 V-9.82 Z M152.18
+           -14.73 H142.36 V-12.27 H149.73 V-7.36 H142.36 V-2.45 H144.82
+           V-4.91 H149.73 V0 H152.18 Z M139.91 -12.27 V-7.36 H142.36 V-12.27
+           Z M139.91 -2.45 V0 H142.36 V-2.45 Z M174.27 -14.73 V0 H176.73
+           V-7.36 H184.09 V0 H186.55 V-14.73 H184.09 V-9.82 H176.73 V-14.73 Z
+           M193.91 -14.73 V-12.27 H201.27 V-14.73 Z M191.45 -12.27 V-2.45
+           H193.91 V-7.36 H203.73 V-12.27 H201.27 V-9.82 H193.91 V-12.27 Z
+           M193.91 -2.45 V0 H201.27 V-2.45 Z M201.27 -4.91 V-2.45 H203.73
+           V-4.91 Z M206.18 -2.45 V4.91 H208.64 V0 H220.91 V4.91 H223.36
+           V-2.45 H220.91 V-14.73 H211.09 V-4.91 H213.55 V-12.27 H218.45
+           V-2.45 H211.09 V-4.91 H208.64 V-2.45 Z M228.27 -14.73 V-12.27
+           H235.64 V-14.73 Z M225.82 -12.27 V-2.45 H228.27 V-7.36 H238.09
+           V-12.27 H235.64 V-9.82 H228.27 V-12.27 Z M228.27 -2.45 V0 H235.64
+           V-2.45 Z M235.64 -4.91 V-2.45 H238.09 V-4.91 Z M243 -4.91 V0
+           H245.45 V-4.91 Z M245.45 -14.73 V-4.91 H247.91 V-12.27 H252.82 V0
+           H255.27 V-14.73 Z M260.18 -14.73 V0 H262.64 V-4.91 H265.09 V-7.36
+           H262.64 V-14.73 Z M270 -9.82 V0 H272.45 V-14.73 H270 V-12.27
+           H267.55 V-9.82 Z M265.09 -9.82 V-7.36 H267.55 V-9.82 Z"/>
+  <g transform="translate(568 104)">
+    <use xlink:href="#fruit-card"/>
+    <use xlink:href="#apple" x="18" y="12" width="96" height="96"/>
+    <path aria-label="Яблоко" fill="#f5f2eb"
+          transform="translate(66 142) scale(1.22)"
+          d="M-26.18 -6.55 H-31.09 V-3.27 H-29.45 V-4.91 H-26.18 V0 H-24.55
+             V-13.09 H-31.09 V-11.45 H-26.18 Z M-32.73 -11.45 V-6.55 H-31.09
+             V-11.45 Z M-32.73 -3.27 V0 H-31.09 V-3.27 Z M-19.64 -11.45
+             V-9.82 H-14.73 V-11.45 Z M-21.27 -9.82 V-1.64 H-19.64 V-6.55
+             H-14.73 V-8.18 H-19.64 V-9.82 Z M-14.73 -6.55 V-1.64 H-13.09
+             V-6.55 Z M-19.64 -1.64 V0 H-14.73 V-1.64 Z M-14.73 -13.09
+             V-11.45 H-13.09 V-13.09 Z M-9.82 -3.27 V0 H-8.18 V-3.27 Z M-8.18
+             -9.82 V-3.27 H-6.55 V-8.18 H-3.27 V0 H-1.64 V-9.82 Z M3.27 -9.82
+             V-8.18 H8.18 V-9.82 Z M8.18 -8.18 V-1.64 H9.82 V-8.18 Z M1.64
+             -8.18 V-1.64 H3.27 V-8.18 Z M3.27 -1.64 V0 H8.18 V-1.64 Z M13.09
+             -9.82 V0 H14.73 V-3.27 H18 V-6.55 H16.36 V-4.91 H14.73 V-9.82 Z
+             M18 -3.27 V-1.64 H19.64 V-3.27 Z M19.64 -1.64 V0 H21.27 V-1.64 Z
+             M18 -8.18 V-6.55 H19.64 V-8.18 Z M19.64 -9.82 V-8.18 H21.27
+             V-9.82 Z M26.18 -9.82 V-8.18 H31.09 V-9.82 Z M31.09 -8.18 V-1.64
+             H32.73 V-8.18 Z M24.55 -8.18 V-1.64 H26.18 V-8.18 Z M26.18 -1.64
+             V0 H31.09 V-1.64 Z"/>
+  </g>
+  <g transform="translate(716 104)">
+    <use xlink:href="#fruit-card"/>
+    <use xlink:href="#banana" x="21" y="15" width="90" height="90"/>
+    <path aria-label="Банан" fill="#f5f2eb"
+          transform="translate(66 142) scale(1.22)"
+          d="M-27 -13.09 V0 H-20.45 V-1.64 H-25.36 V-6.55 H-20.45 V-8.18
+             H-25.36 V-11.45 H-20.45 V-13.09 Z M-20.45 -6.55 V-1.64 H-18.82
+             V-6.55 Z M-15.55 -4.91 V-1.64 H-13.91 V-4.91 Z M-13.91 -1.64 V0
+             H-10.64 V-1.64 Z M-10.64 -3.27 V-1.64 H-9 V0 H-7.36 V-8.18 H-9
+             V-6.55 H-13.91 V-4.91 H-9 V-3.27 Z M-13.91 -9.82 V-8.18 H-9
+             V-9.82 Z M-4.09 -9.82 V0 H-2.45 V-4.91 H2.45 V0 H4.09 V-9.82
+             H2.45 V-6.55 H-2.45 V-9.82 Z M7.36 -4.91 V-1.64 H9 V-4.91 Z M9
+             -1.64 V0 H12.27 V-1.64 Z M12.27 -3.27 V-1.64 H13.91 V0 H15.55
+             V-8.18 H13.91 V-6.55 H9 V-4.91 H13.91 V-3.27 Z M9 -9.82 V-8.18
+             H13.91 V-9.82 Z M18.82 -9.82 V0 H20.45 V-4.91 H25.36 V0 H27
+             V-9.82 H25.36 V-6.55 H20.45 V-9.82 Z"/>
+  </g>
+  <g transform="translate(864 104)">
+    <use xlink:href="#fruit-card"/>
+    <use xlink:href="#pear" x="18" y="12" width="96" height="96"/>
+    <path aria-label="Груша" fill="#f5f2eb"
+          transform="translate(66 142) scale(1.22)"
+          d="M-25.36 -1.64 H-27 V0 H-22.09 V-1.64 H-23.73 V-11.45 H-20.45
+             V-9.82 H-18.82 V-13.09 H-27 V-11.45 H-25.36 Z M-15.55 -9.82
+             V3.27 H-13.91 V-1.64 H-12.27 V-3.27 H-13.91 V-6.55 H-12.27
+             V-8.18 H-13.91 V-9.82 Z M-12.27 -9.82 V-8.18 H-9 V-9.82 Z M-9
+             -8.18 V-1.64 H-7.36 V-8.18 Z M-12.27 -1.64 V0 H-9 V-1.64 Z
+             M-4.09 -9.82 V-4.91 H-2.45 V-9.82 Z M2.45 -9.82 V-4.91 H4.09
+             V-9.82 Z M-0.82 -1.64 V1.64 H0.82 V-1.64 Z M-0.82 1.64 H-4.09
+             V3.27 H-0.82 Z M0.82 -4.91 V-1.64 H2.45 V-4.91 Z M-2.45 -4.91
+             V-1.64 H-0.82 V-4.91 Z M7.36 -9.82 V0 H15.55 V-9.82 H13.91
+             V-1.64 H12.27 V-9.82 H10.64 V-1.64 H9 V-9.82 Z M18.82 -4.91
+             V-1.64 H20.45 V-4.91 Z M20.45 -1.64 V0 H23.73 V-1.64 Z M23.73
+             -3.27 V-1.64 H25.36 V0 H27 V-8.18 H25.36 V-6.55 H20.45 V-4.91
+             H25.36 V-3.27 Z M20.45 -9.82 V-8.18 H25.36 V-9.82 Z"/>
+  </g>
+  <g transform="translate(1012 104)">
+    <use xlink:href="#fruit-card"/>
+    <use xlink:href="#orange" x="18" y="12" width="96" height="96"/>
+    <path aria-label="Апельсин" fill="#f5f2eb"
+          transform="translate(66 142) scale(1.22)"
+          d="M-44.18 -9.82 V0 H-42.55 V-4.91 H-37.64 V0 H-36 V-9.82 H-37.64
+             V-6.55 H-42.55 V-9.82 Z M-40.91 -13.09 V-11.45 H-39.27 V-13.09 Z
+             M-42.55 -11.45 V-9.82 H-40.91 V-11.45 Z M-39.27 -11.45 V-9.82
+             H-37.64 V-11.45 Z M-32.73 -9.82 V0 H-31.09 V-8.18 H-26.18 V0
+             H-24.55 V-9.82 Z M-19.64 -9.82 V-8.18 H-14.73 V-9.82 Z M-21.27
+             -8.18 V-1.64 H-19.64 V-4.91 H-13.09 V-8.18 H-14.73 V-6.55
+             H-19.64 V-8.18 Z M-19.64 -1.64 V0 H-14.73 V-1.64 Z M-14.73 -3.27
+             V-1.64 H-13.09 V-3.27 Z M-9.82 -3.27 V0 H-8.18 V-3.27 Z M-8.18
+             -9.82 V-3.27 H-6.55 V-8.18 H-3.27 V0 H-1.64 V-9.82 Z M1.64 -9.82
+             V0 H8.18 V-1.64 H3.27 V-4.91 H8.18 V-6.55 H3.27 V-9.82 Z M8.18
+             -4.91 V-1.64 H9.82 V-4.91 Z M14.73 -9.82 V-8.18 H19.64 V-9.82 Z
+             M13.09 -8.18 V-1.64 H14.73 V-8.18 Z M14.73 -1.64 V0 H19.64
+             V-1.64 Z M19.64 -8.18 V-6.55 H21.27 V-8.18 Z M19.64 -3.27 V-1.64
+             H21.27 V-3.27 Z M24.55 -9.82 V0 H26.18 V-3.27 H27.82 V-4.91
+             H26.18 V-9.82 Z M31.09 -6.55 V0 H32.73 V-9.82 H31.09 V-8.18
+             H29.45 V-6.55 Z M27.82 -6.55 V-4.91 H29.45 V-6.55 Z M36 -9.82 V0
+             H37.64 V-4.91 H42.55 V0 H44.18 V-9.82 H42.55 V-6.55 H37.64
+             V-9.82 Z"/>
+  </g>
+</svg>
