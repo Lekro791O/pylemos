@@ -8,7 +8,7 @@ from typing import BinaryIO, Literal
 
 from PIL import Image
 
-DEFAULT_CONFIDENCE_THRESHOLD = 0.30
+DEFAULT_CONFIDENCE_THRESHOLD = 0.25
 
 
 class ImageDecodeError(ValueError):
