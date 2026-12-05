@@ -17,7 +17,7 @@ from pylemos.models.weights import file_signature
 from .models import SiteSettings
 
 SNAPSHOTS = Path("artifacts/.active-weights")
-DEFAULT_WEIGHTS = "artifacts/weights/last_v011.pt"
+DEFAULT_WEIGHTS = "artifacts/weights/best_v013.pt"
 
 
 def project_root() -> Path:

@@ -52,7 +52,7 @@ class DraftTests(TestCase):
                 url, refresh, HTTP_ACCEPT="application/json"
             ).json()
             self.assertEqual(updated["mass_grams"], 123)
-            self.assertEqual(updated["confidence_threshold"], 0.25)
+            self.assertEqual(updated["confidence_threshold"], 0.30)
             self.assertEqual(updated["nutrition"]["method"], "reference")
             rejected = self.client.post(
                 url,
