@@ -67,17 +67,8 @@ class WeightTests(TestCase):
                         self.assertEqual(
                             SiteSettings.get_solo().model_weights, ""
                         )
-                saved = self.client.post(
-                    url, {**data, "model_weights": "artifacts/test.pt"}
-                )
-                self.assertEqual(saved.status_code, 302)
-                self.assertFalse(SiteSettings.get_solo().model_weights)
                 digest = sha256(weights.read_bytes()).hexdigest()
-                activate = {
-                    **data,
-                    "_activate_weights": "1",
-                    "model_weights": "artifacts/test.pt",
-                }
+                selection = {**data, "model_weights": "artifacts/test.pt"}
                 with patch(
                     "pylemos.models.analyze_image",
                     return_value=AnalysisResult(
@@ -87,24 +78,37 @@ class WeightTests(TestCase):
                     ),
                 ) as verify:
                     self.assertEqual(
-                        self.client.post(url, activate).status_code, 302
+                        self.client.post(url, selection).status_code, 302
                     )
                 verify.assert_called_once()
-                active = SiteSettings.get_solo().active_weights
+                site = SiteSettings.get_solo()
+                self.assertEqual(site.model_weights, "artifacts/test.pt")
+                active = site.active_weights
                 snapshot = root / active["path"]
                 self.assertEqual(snapshot.read_bytes(), weights.read_bytes())
                 weights.write_bytes(b"broken")
+                (weights.parent / "other.pt").write_bytes(b"broken")
                 with patch(
                     "pylemos.models.analyze_image",
                     return_value=AnalysisResult(
                         "unavailable", error="Повреждённые веса"
                     ),
-                ):
-                    failed = self.client.post(url, activate)
-                self.assertContains(failed, "Повреждённые веса")
-                self.assertEqual(
-                    SiteSettings.get_solo().active_weights, active
-                )
+                ) as verify:
+                    saved = self.client.post(url, selection)
+                    self.assertEqual(saved.status_code, 302)
+                    verify.assert_not_called()
+                    for attempt in (
+                        {**data, "model_weights": "artifacts/other.pt"},
+                        {**selection, "_activate_weights": "1"},
+                    ):
+                        with self.subTest(attempt=attempt):
+                            failed = self.client.post(url, attempt)
+                            self.assertContains(failed, "Повреждённые веса")
+                            site = SiteSettings.get_solo()
+                            self.assertEqual(
+                                site.model_weights, "artifacts/test.pt"
+                            )
+                            self.assertEqual(site.active_weights, active)
                 self.assertEqual(
                     sha256(snapshot.read_bytes()).hexdigest(), digest
                 )

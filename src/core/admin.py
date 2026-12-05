@@ -34,7 +34,10 @@ class SiteSettingsForm(SettingsModelForm):
             choices.append(selected)
         self.fields["model_weights"] = forms.ChoiceField(
             label=field.label,
-            help_text="Для смены весов нажмите «Проверить и активировать».",
+            help_text=(
+                "Новый файл проверяется при сохранении. Для повторной "
+                "проверки текущего файла нажмите «Проверить и активировать»."
+            ),
             required=False,
             choices=[
                 ("", "Из PYLEMOS_MODEL_WEIGHTS"),
@@ -45,12 +48,18 @@ class SiteSettingsForm(SettingsModelForm):
     def clean(self) -> dict[str, Any]:
         super().clean()
         cleaned = self.cleaned_data
-        if "_activate_weights" not in self.data:
+        if self.errors:
+            return cleaned
+        if "model_weights" not in self.data:
             cleaned["model_weights"] = self.instance.model_weights
-        elif not self.errors:
+        selection = cleaned["model_weights"]
+        if (
+            selection != self.instance.model_weights
+            or "_activate_weights" in self.data
+        ):
             try:
                 self.instance.active_weights = validate_weights(
-                    configured_weights(cleaned["model_weights"]),
+                    configured_weights(selection),
                     cleaned["confidence_threshold"],
                 )
             except ValueError as error:

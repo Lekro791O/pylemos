@@ -316,6 +316,8 @@ pyrightconfig.json
 !/data/.gitkeep
 /artifacts/*
 !/artifacts/.gitkeep
+!/artifacts/weights/
+!/artifacts/weights/*.pt
 /src/media/
 /src/staticfiles/
 /src/db.sqlite3-shm
